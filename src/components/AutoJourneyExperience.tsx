@@ -73,7 +73,7 @@ const CHAPTERS = [
   { id: 0, num: "01", name: "The Beginning", anchor: 0.0 },
   { id: 1, num: "02", name: "Sacred Verse", anchor: 0.29 },
   { id: 2, num: "03", name: "Our Families", anchor: 0.58 },
-  { id: 3, num: "04", name: "Bless the Couple", anchor: 0.96 },
+  { id: 3, num: "04", name: "Bless the Couple", anchor: 0.99 },
 ];
 
 const FALLBACK_DURATION_SEC = 19.2;
@@ -91,7 +91,9 @@ function getTimeLeft(targetIso: string) {
 function chapterFromProgress(p: number) {
   if (p < 0.28) return 0;
   if (p < 0.56) return 1;
-  if (p < 0.86) return 2;
+  if (p < 0.92) return 2;
+  // Wait for video clouds to fill & transition to static ivory before showing Bless the Couple
+  if (p < 0.985) return -1;
   return 3;
 }
 
@@ -192,7 +194,7 @@ export function AutoJourneyExperience({
       if (
         !manuallyPausedRef.current &&
         !activeSheetRef.current &&
-        progressRef.current < 0.94
+        progressRef.current < 0.985
       ) {
         isAutoPlayingRef.current = true;
         setIsAutoPlaying(true);
@@ -246,7 +248,7 @@ export function AutoJourneyExperience({
     if (manuallyPaused || !isAutoPlaying) {
       setManuallyPaused(false);
       manuallyPausedRef.current = false;
-      if (progressRef.current >= 0.94) {
+      if (progressRef.current >= 0.985) {
         seekProgress(0);
       }
       isAutoPlayingRef.current = true;
@@ -286,13 +288,6 @@ export function AutoJourneyExperience({
             : FALLBACK_DURATION_SEC;
         const p = Math.min(1, Math.max(0, video.currentTime / dur));
         progressRef.current = p;
-
-        if (p >= 0.985) {
-          progressRef.current = 1;
-          isAutoPlayingRef.current = false;
-          setIsAutoPlaying(false);
-          pauseVideoSafely();
-        }
       }
 
       const p = progressRef.current;
@@ -352,7 +347,10 @@ export function AutoJourneyExperience({
 
   if (!active) return null;
 
-  const currentChapterInfo = CHAPTERS[activeChapter] ?? CHAPTERS[0];
+  const currentChapterInfo =
+    activeChapter === -1
+      ? CHAPTERS[2]
+      : CHAPTERS[activeChapter] ?? CHAPTERS[0];
   const isIvoryStage = activeChapter === 3;
 
   return (
@@ -594,7 +592,7 @@ export function AutoJourneyExperience({
                 initial={{ opacity: 0, scale: 0.96, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ delay: 0.25, duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
                 className="w-full max-w-sm rounded-3xl border border-[var(--gold)]/45 bg-white/88 backdrop-blur-md p-6 shadow-[0_24px_60px_rgba(141,105,18,0.15)]"
               >
                 <p className="font-arabic text-2xl text-[var(--gold-deep)]">
@@ -818,7 +816,7 @@ export function AutoJourneyExperience({
           activeSheet={activeSheet}
           onClose={() => {
             setActiveSheet(null);
-            if (!manuallyPausedRef.current && progressRef.current < 0.94) {
+            if (!manuallyPausedRef.current && progressRef.current < 0.985) {
               scheduleAutoResume();
             }
           }}

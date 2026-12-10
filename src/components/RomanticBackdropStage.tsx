@@ -38,8 +38,8 @@ export function RomanticBackdropStage({
     const tick = () => {
       const p = Math.min(1, Math.max(0, progressRef.current));
 
-      // Blend white clouds (p: 0.80 -> 0.94) smoothly into our static ivory website color (#fbf8f1)
-      const cloudT = Math.max(0, Math.min(1, (p - 0.8) / 0.14));
+      // Blend white clouds (p: 0.88 -> 0.99) smoothly into our static ivory website color (#fbf8f1)
+      const cloudT = Math.max(0, Math.min(1, (p - 0.88) / 0.11));
       const cloudEase = cloudT * cloudT * (3 - 2 * cloudT);
 
       if (ivoryWashRef.current) {
