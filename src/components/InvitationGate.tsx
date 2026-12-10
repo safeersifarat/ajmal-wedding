@@ -3,17 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
+import confetti from "canvas-confetti";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { WEDDING_DATA } from "@/data/wedding";
 import { EmbossedFloralCardBase, OvalWaxSeal } from "./EmbossedCardFrame";
 import { GoldDustCanvas } from "./GoldDustCanvas";
 import { OrganzaRibbon } from "./OrganzaRibbon";
+import {
+  SealExplosionBurst,
+  SealFuseWick,
+  SparklerCanvas,
+  type SparklerHandle,
+} from "./FuseEffects";
 
-type GateStage =
-  | "sealed"
-  | "animating"
-  | "revealed";
+type GateStage = "sealed" | "burning" | "animating" | "revealed";
 
 /**
  * Generates smooth SVG path strings for the left & right silk curtains
@@ -78,11 +82,17 @@ export function InvitationGate({
   onOpen: () => void;
 }) {
   const [stage, setStage] = useState<GateStage>("sealed");
+  const [fuseProgress, setFuseProgress] = useState(0);
+  const [sealExploded, setSealExploded] = useState(false);
   const [ribbonProgress, setRibbonProgress] = useState(0);
   const [curtainProgress, setCurtainProgress] = useState(0);
 
   const touchStartY = useRef<number | null>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Refs for sparkler fuse & wax explosion
+  const sparklerRef = useRef<SparklerHandle | null>(null);
+  const wickPathRef = useRef<SVGPathElement | null>(null);
 
   // Refs animated smoothly by GSAP timeline
   const sealRef = useRef<HTMLDivElement | null>(null);
@@ -102,10 +112,10 @@ export function InvitationGate({
 
   const handleSealClick = () => {
     if (stage !== "sealed") return;
-    setStage("animating");
+    setStage("burning");
 
     tlRef.current?.kill();
-    const proxy = { ribbon: 0, curtain: 0 };
+    const proxy = { fuse: 0, ribbon: 0, curtain: 0 };
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -115,19 +125,94 @@ export function InvitationGate({
     tlRef.current = tl;
 
     // -------------------------------------------------------------
-    // PHASE 1 (0.0s -> 1.85s): Wax seal lifts & 3D petal envelope unfolds
+    // PHASE 0 (0.0s -> 3.0s): Fuse burns smoothly for 3 seconds!
+    // Emits live golden sparkler showers along the curved wick tip.
     // -------------------------------------------------------------
     tl.to(
-      sealRef.current,
+      proxy,
       {
-        scale: 0.82,
-        y: -18,
-        opacity: 0,
-        duration: 0.65,
-        ease: "power2.inOut",
+        fuse: 1,
+        duration: 3.0,
+        ease: "none",
+        onUpdate: () => {
+          setFuseProgress(proxy.fuse);
+          const path = wickPathRef.current;
+          if (path && sparklerRef.current) {
+            const len = path.getTotalLength();
+            const pt = path.getPointAtLength(len * proxy.fuse);
+            const svg = path.ownerSVGElement;
+            if (svg) {
+              const rect = svg.getBoundingClientRect();
+              const clientX = rect.left + (pt.x / 180) * rect.width;
+              const clientY = rect.top + (pt.y / 180) * rect.height;
+              sparklerRef.current.emitSpark(clientX, clientY, 4);
+            }
+          }
+        },
       },
       0
     )
+      // Subtle anticipation glow & tremble on wax seal in final 0.55s
+      .to(
+        sealRef.current,
+        {
+          scale: 1.07,
+          duration: 0.55,
+          ease: "power2.in",
+        },
+        2.45
+      )
+      .to(
+        sealRef.current,
+        {
+          x: 2,
+          repeat: 7,
+          yoyo: true,
+          duration: 0.055,
+          ease: "sine.inOut",
+        },
+        2.55
+      )
+
+      // -------------------------------------------------------------
+      // DETONATION AT t = 3.0s: Seal explodes into gold sparks & shards!
+      // -------------------------------------------------------------
+      .call(
+        () => {
+          setStage("animating");
+          setSealExploded(true);
+          if (sealRef.current && sparklerRef.current) {
+            const rect = sealRef.current.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            sparklerRef.current.explodeAt(cx, cy);
+          }
+          confetti({
+            particleCount: 45,
+            spread: 110,
+            startVelocity: 26,
+            origin: { y: 0.5 },
+            colors: ["#FFF6D1", "#E5C358", "#C89D28", "#DF9A36"],
+            disableForReducedMotion: true,
+          });
+        },
+        [],
+        3.0
+      )
+
+      // -------------------------------------------------------------
+      // PHASE 1 (3.0s -> 4.95s): Exploded wax seal vanishes & 3D petal envelope unfolds
+      // -------------------------------------------------------------
+      .to(
+        sealRef.current,
+        {
+          scale: 1.25,
+          opacity: 0,
+          duration: 0.35,
+          ease: "power2.out",
+        },
+        3.0
+      )
       .to(
         topFlapRef.current,
         {
@@ -135,7 +220,7 @@ export function InvitationGate({
           duration: 1.45,
           ease: "power2.inOut",
         },
-        0.22
+        3.12
       )
       .to(
         leftFlapRef.current,
@@ -146,7 +231,7 @@ export function InvitationGate({
           duration: 1.3,
           ease: "power2.inOut",
         },
-        0.75
+        3.65
       )
       .to(
         rightFlapRef.current,
@@ -157,7 +242,7 @@ export function InvitationGate({
           duration: 1.3,
           ease: "power2.inOut",
         },
-        0.75
+        3.65
       )
       .to(
         bottomFlapRef.current,
@@ -168,7 +253,7 @@ export function InvitationGate({
           duration: 1.3,
           ease: "power2.inOut",
         },
-        0.82
+        3.72
       )
       .to(
         envelopeBodyRef.current,
@@ -178,11 +263,11 @@ export function InvitationGate({
           duration: 1.0,
           ease: "power2.out",
         },
-        1.15
+        4.05
       )
 
       // -------------------------------------------------------------
-      // PHASE 2 (2.65s -> 5.10s): Pause to admire sheer organza bow,
+      // PHASE 2 (5.45s -> 7.90s): Pause to admire sheer organza bow,
       // then realistically untie: tails pull -> loops tighten into knot ->
       // knot loosens -> ribbons uncurl & bands glide off!
       // -------------------------------------------------------------
@@ -196,11 +281,11 @@ export function InvitationGate({
             setRibbonProgress(proxy.ribbon);
           },
         },
-        2.65
+        5.45
       )
 
       // -------------------------------------------------------------
-      // PHASE 3 (4.80s -> 7.40s): Twin curtains pinned at outer points
+      // PHASE 3 (7.60s -> 10.20s): Twin curtains pinned at outer points
       // pull smoothly outward from center like parting cloth!
       // -------------------------------------------------------------
       .to(
@@ -213,7 +298,7 @@ export function InvitationGate({
             setCurtainProgress(proxy.curtain);
           },
         },
-        4.8
+        7.6
       )
       .fromTo(
         cardTextRef.current,
@@ -224,7 +309,7 @@ export function InvitationGate({
           duration: 1.8,
           ease: "power2.out",
         },
-        5.4
+        8.2
       );
   };
 
@@ -547,26 +632,46 @@ export function InvitationGate({
                   </svg>
                 </div>
 
-                {/* Clickable Oval Wax Seal ("A & S") */}
+                {/* Clickable Oval Wax Seal ("A & S") + 3s Fuse Wick & Detonation Burst */}
                 <div
                   ref={sealRef}
                   className="absolute inset-0 z-20 flex flex-col items-center justify-center"
                 >
-                  <OvalWaxSeal
-                    onClick={handleSealClick}
-                    disabled={stage !== "sealed"}
-                  />
+                  <div className="relative flex items-center justify-center">
+                    <OvalWaxSeal
+                      onClick={handleSealClick}
+                      disabled={stage !== "sealed"}
+                    />
+                    <SealFuseWick
+                      fuseProgress={fuseProgress}
+                      exploded={sealExploded}
+                      wickPathRef={wickPathRef}
+                      isBurning={stage === "burning"}
+                      onClick={handleSealClick}
+                    />
+                  </div>
                   <motion.p
                     initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.4, duration: 0.6 }}
-                    className="mt-5 rounded-full bg-[var(--emerald-deep)]/82 backdrop-blur-sm border border-[var(--gold-bright)]/45 px-4 py-1.5 text-[10px] uppercase tracking-[0.28em] text-[var(--gold-bright)] shadow-lg"
+                    animate={{
+                      opacity: sealExploded ? 0 : 1,
+                      y: 0,
+                    }}
+                    transition={{ delay: 0.2, duration: 0.4 }}
+                    className="mt-5 rounded-full bg-[var(--emerald-deep)]/85 backdrop-blur-sm border border-[var(--gold-bright)]/45 px-4 py-1.5 text-[10px] uppercase tracking-[0.26em] text-[var(--gold-bright)] shadow-lg"
                   >
-                    Tap Seal to Open
+                    {stage === "burning"
+                      ? "Burning Fuse..."
+                      : "Tap Seal to Light Fuse"}
                   </motion.p>
                 </div>
               </div>
             )}
+
+            {/* Golden Detonation Shockwave & Flying Wax Shards (Outside sealRef so they finish full burst!) */}
+            <SealExplosionBurst exploded={sealExploded} />
+
+            {/* Live High-FPS Sparkler & Golden Detonation Particle Layer */}
+            <SparklerCanvas ref={sparklerRef} />
           </div>
         </motion.div>
       )}
