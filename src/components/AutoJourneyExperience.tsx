@@ -11,7 +11,6 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import {
-  ArrowDown,
   ArrowUp,
   CalendarDays,
   Check,
@@ -246,19 +245,6 @@ export function AutoJourneyExperience({
       pauseVideoSafely();
 
       seekProgress(progressRef.current + deltaProgress);
-      scheduleAutoResume();
-    },
-    [pauseVideoSafely, scheduleAutoResume, seekProgress]
-  );
-
-  const jumpToChapter = useCallback(
-    (chapterIndex: number) => {
-      const ch = CHAPTERS[chapterIndex];
-      if (!ch) return;
-      isAutoPlayingRef.current = false;
-      setIsAutoPlaying(false);
-      pauseVideoSafely();
-      seekProgress(ch.anchor);
       scheduleAutoResume();
     },
     [pauseVideoSafely, scheduleAutoResume, seekProgress]
@@ -720,52 +706,6 @@ export function AutoJourneyExperience({
         </div>
 
         {/* ================================================================
-            RIGHT-EDGE CHAPTER DOTS (01–04)
-           ================================================================ */}
-        <nav
-          aria-label="Story chapters"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 flex flex-col items-end gap-2.5"
-        >
-          {CHAPTERS.map((ch, idx) => {
-            const isCurrent = activeChapter === idx;
-            return (
-              <button
-                key={ch.id}
-                type="button"
-                onClick={() => jumpToChapter(idx)}
-                aria-label={ch.name}
-                className="group flex items-center gap-1.5 py-0.5 cursor-pointer touch-manipulation"
-              >
-                <span
-                  className={`text-[9px] font-semibold tracking-wider transition-colors ${
-                    isCurrent
-                      ? isIvoryStage
-                        ? "text-[var(--gold-deep)]"
-                        : "text-[var(--gold-bright)] drop-shadow"
-                      : isIvoryStage
-                      ? "text-[var(--ink-muted)]/55"
-                      : "text-white/70 drop-shadow"
-                  }`}
-                >
-                  {ch.num}
-                </span>
-                <span
-                  className={`block rounded-full transition-all ${
-                    isCurrent
-                      ? isIvoryStage
-                        ? "h-4 w-1.5 bg-[var(--gold-deep)]"
-                        : "h-4 w-1.5 bg-[var(--gold-bright)] shadow-[0_0_8px_rgba(236,209,120,0.8)]"
-                      : isIvoryStage
-                      ? "h-1.5 w-1.5 bg-[var(--gold)]/35"
-                      : "h-1.5 w-1.5 bg-white/55"
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* ================================================================
             BOTTOM FOOTER & GOLD PROGRESS LINE
            ================================================================ */}
         <footer
@@ -797,38 +737,23 @@ export function AutoJourneyExperience({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (activeChapter < CHAPTERS.length - 1) {
-                  jumpToChapter(activeChapter + 1);
-                } else {
+            {isIvoryStage && (
+              <button
+                type="button"
+                onClick={() => {
                   setManuallyPaused(false);
                   manuallyPausedRef.current = false;
                   seekProgress(0);
                   isAutoPlayingRef.current = true;
                   setIsAutoPlaying(true);
                   playVideoSafely();
-                }
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] cursor-pointer touch-manipulation ${
-                isIvoryStage
-                  ? "border-[var(--gold)]/55 bg-white text-[var(--emerald-deep)] shadow-sm"
-                  : "border-[var(--gold-bright)]/45 bg-black/45 backdrop-blur-sm text-[var(--gold-bright)]"
-              }`}
-            >
-              {activeChapter < CHAPTERS.length - 1 ? (
-                <>
-                  <span>Next</span>
-                  <ArrowDown className="w-3 h-3" />
-                </>
-              ) : (
-                <>
-                  <span>Replay</span>
-                  <ArrowUp className="w-3 h-3" />
-                </>
-              )}
-            </button>
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/55 bg-white px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[var(--emerald-deep)] shadow-sm cursor-pointer touch-manipulation"
+              >
+                <span>Replay</span>
+                <ArrowUp className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           <div

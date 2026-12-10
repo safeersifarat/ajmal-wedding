@@ -20,6 +20,7 @@ import {
   type SparklerHandle,
 } from "./FuseEffects";
 import { RubElHizb } from "./IslamicOrnament";
+import { playFuseAndExplosionSound } from "@/utils/fuseAudio";
 
 type GateStage = "sealed" | "burning" | "animating" | "revealed";
 
@@ -73,6 +74,7 @@ export function InvitationGate({
 
   const touchStartY = useRef<number | null>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const stopAudioRef = useRef<(() => void) | null>(null);
 
   // Imperative refs for zero-re-render 60fps GSAP animation
   const sparklerRef = useRef<SparklerHandle | null>(null);
@@ -128,6 +130,7 @@ export function InvitationGate({
   useEffect(() => {
     return () => {
       tlRef.current?.kill();
+      stopAudioRef.current?.();
     };
   }, []);
 
@@ -176,6 +179,9 @@ export function InvitationGate({
   const handleSealClick = () => {
     if (stage !== "sealed" || !assetsReady) return;
     setStage("burning");
+
+    stopAudioRef.current?.();
+    stopAudioRef.current = playFuseAndExplosionSound(3.0);
 
     tlRef.current?.kill();
     const proxy = { fuse: 0, ribbon: 0, curtain: 0 };
@@ -374,6 +380,7 @@ export function InvitationGate({
 
   const handleEnterSite = () => {
     tlRef.current?.kill();
+    stopAudioRef.current?.();
     onOpen();
   };
 
