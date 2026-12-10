@@ -30,6 +30,7 @@
   --font-serif: var(--font-serif), Georgia, serif;
   --font-sans: var(--font-sans), system-ui, sans-serif;
   --font-script: var(--font-script), cursive;
+  --font-calligraphic: var(--font-calligraphic), cursive;
   --font-arabic: var(--font-arabic), serif;
 }
 

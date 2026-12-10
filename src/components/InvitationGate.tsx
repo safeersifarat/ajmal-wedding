@@ -5,7 +5,7 @@ import Image from "next/image";
 import gsap from "gsap";
 import confetti from "canvas-confetti";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import { WEDDING_DATA } from "@/data/wedding";
 import { EmbossedFloralCardBase, OvalWaxSeal } from "./EmbossedCardFrame";
 import {
@@ -446,60 +446,80 @@ export function InvitationGate({
               }}
               className="relative z-10 flex h-full flex-col items-center justify-center px-14 text-center"
             >
-              <p className="font-arabic text-xl sm:text-2xl text-[var(--gold-deep)]">
+              <p className="font-arabic text-lg sm:text-2xl text-[var(--gold-deep)]">
                 {WEDDING_DATA.bismillahArabic}
               </p>
 
-              <p className="mt-4 text-[10px] sm:text-xs uppercase tracking-[0.26em] text-[var(--ink-muted)] leading-relaxed">
-                Together with
-                <br />
-                their families
-              </p>
-
-              <p className="mt-3 text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-[var(--gold-deep)] font-semibold">
+              <p className="mt-2 text-[9px] sm:text-[10px] uppercase tracking-[0.28em] text-[var(--gold-deep)] font-semibold">
                 {WEDDING_DATA.hero.eventLabel}
               </p>
 
-              <div className="mt-2 mb-4">
-                <h1 className="font-serif italic text-4xl sm:text-[2.65rem] font-semibold text-[var(--emerald-deep)] leading-tight tracking-wide">
-                  {WEDDING_DATA.couple.groomFull}
+              <div className="mt-1.5 mb-2.5">
+                <h1 className="font-script text-[2.35rem] sm:text-5xl text-[var(--emerald-deep)] leading-tight">
+                  <span className="font-[family-name:var(--font-calligraphic)]">
+                    A
+                  </span>
+                  jmal Fayad
                 </h1>
-                <p className="my-1 font-serif text-base text-[var(--gold-deep)]">
+                <p className="my-0.5 font-serif text-sm text-[var(--gold-deep)]">
                   &amp;
                 </p>
-                <h1 className="font-serif italic text-4xl sm:text-[2.65rem] font-semibold text-[var(--emerald-deep)] leading-tight tracking-wide">
+                <h1 className="font-script text-[2.35rem] sm:text-5xl text-[var(--emerald-deep)] leading-tight">
                   {WEDDING_DATA.couple.brideFull}
                 </h1>
               </div>
 
-              <p className="font-serif text-sm sm:text-base tracking-[0.18em] text-[var(--ink-muted)]">
+              <p className="font-sans text-xs sm:text-sm font-semibold tracking-[0.12em] text-[#141414]">
                 {WEDDING_DATA.hero.dateDisplay}
               </p>
-              <p className="mt-0.5 text-[11px] font-medium tracking-[0.16em] text-[var(--gold-deep)]">
+              <p className="mt-0.5 font-sans text-[11px] font-semibold tracking-[0.12em] text-[#222222]">
                 {WEDDING_DATA.hero.timeDisplay}
               </p>
 
-              <div className="mt-3">
-                <p className="font-serif text-lg sm:text-xl font-medium text-[var(--emerald-deep)]">
+              <div className="mt-2.5">
+                <p className="font-serif text-base sm:text-lg font-semibold text-[var(--emerald-deep)]">
                   {WEDDING_DATA.venueDetails.complexName}
                 </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-[0.28em] text-[var(--ink-muted)]">
-                  {WEDDING_DATA.venueDetails.address}
+                <p className="mt-0.5 inline-flex items-center justify-center gap-1 text-[10px] uppercase tracking-[0.24em] text-[#1e1e1e] font-semibold">
+                  <MapPin className="w-3 h-3 text-[var(--gold-deep)] shrink-0" />
+                  <span>{WEDDING_DATA.venueDetails.address}</span>
                 </p>
               </div>
+
+              {/* Compact Scannable Location QR Code */}
+              <a
+                href={WEDDING_DATA.venueDetails.mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open Thanima Auditorium, Puthucode in Maps"
+                className="mt-2 inline-flex flex-col items-center rounded-xl border border-[var(--gold)]/45 bg-white/95 p-1.5 shadow-sm hover:scale-105 transition-transform"
+              >
+                <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-white">
+                  <Image
+                    src={WEDDING_DATA.venueDetails.qrImage}
+                    alt="QR code for Thanima Auditorium, Puthucode"
+                    fill
+                    sizes="56px"
+                    className="object-contain"
+                  />
+                </div>
+                <span className="mt-0.5 text-[7px] uppercase tracking-[0.18em] text-[var(--ink-muted)] font-semibold">
+                  Location QR
+                </span>
+              </a>
 
               {stage === "revealed" && (
                 <motion.button
                   type="button"
                   onClick={handleEnterSite}
-                  initial={{ opacity: 0, y: 14 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.15, duration: 0.6 }}
                   whileTap={{ scale: 0.96 }}
-                  className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/70 bg-gradient-to-r from-[var(--emerald-deep)] via-[var(--emerald)] to-[var(--emerald-deep)] px-6 py-3 text-[11px] uppercase tracking-[0.24em] font-semibold text-[var(--gold-bright)] shadow-[0_12px_30px_rgba(7,29,24,0.28)] cursor-pointer touch-manipulation"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/70 bg-gradient-to-r from-[var(--emerald-deep)] via-[var(--emerald)] to-[var(--emerald-deep)] px-4 py-2 text-[9px] uppercase tracking-[0.2em] font-semibold text-[var(--gold-bright)] shadow-[0_8px_20px_rgba(7,29,24,0.24)] cursor-pointer touch-manipulation"
                 >
                   <span>Enter Celebration</span>
-                  <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
+                  <ChevronDown className="w-3 h-3 animate-bounce" />
                 </motion.button>
               )}
             </div>

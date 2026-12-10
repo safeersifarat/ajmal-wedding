@@ -498,11 +498,14 @@ export function AutoJourneyExperience({
                   {WEDDING_DATA.hero.eventLabel}
                 </p>
 
-                <h1 className="mt-1 font-serif italic text-3xl font-semibold tracking-tight text-[var(--emerald-deep)] leading-tight">
+                <h1 className="mt-1 font-script text-[2.2rem] tracking-tight text-[var(--emerald-deep)] leading-tight">
                   <span className="text-gold-shimmer">
-                    {WEDDING_DATA.couple.groomFull}
+                    <span className="font-[family-name:var(--font-calligraphic)]">
+                      A
+                    </span>
+                    jmal Fayad
                   </span>
-                  <span className="mx-1.5 not-italic font-serif text-2xl text-[var(--gold)]">
+                  <span className="mx-1.5 not-italic font-serif text-xl text-[var(--gold)]">
                     &amp;
                   </span>
                   <span className="block text-gold-shimmer">
@@ -510,8 +513,8 @@ export function AutoJourneyExperience({
                   </span>
                 </h1>
 
-                <div className="mt-2 flex flex-col items-center gap-0.5 text-[11px] text-[var(--ink-muted)]">
-                  <span className="font-semibold text-[var(--emerald-deep)]">
+                <div className="mt-2 flex flex-col items-center gap-0.5 text-[11px] text-[#141414]">
+                  <span className="font-semibold text-[#141414]">
                     {WEDDING_DATA.hero.dateDisplay} ·{" "}
                     {WEDDING_DATA.hero.timeDisplay}
                   </span>

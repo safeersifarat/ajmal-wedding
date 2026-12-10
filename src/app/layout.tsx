@@ -3,6 +3,7 @@ import {
   Amiri,
   Cormorant_Garamond,
   Great_Vibes,
+  Pinyon_Script,
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import "./globals.css";
@@ -26,6 +27,12 @@ const script = Great_Vibes({
   variable: "--font-script",
 });
 
+const calligraphic = Pinyon_Script({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-calligraphic",
+});
+
 const arabic = Amiri({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
@@ -42,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${serif.variable} ${sans.variable} ${script.variable} ${arabic.variable} h-full scroll-smooth antialiased`}
+      className={`${serif.variable} ${sans.variable} ${script.variable} ${calligraphic.variable} ${arabic.variable} h-full scroll-smooth antialiased`}
     >
       <head>
         <link
