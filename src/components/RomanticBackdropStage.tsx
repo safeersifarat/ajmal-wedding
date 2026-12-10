@@ -25,13 +25,6 @@ export function RomanticBackdropStage({
   const topScrimRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = true;
-    video.defaultMuted = true;
-  }, [videoRef]);
-
-  useEffect(() => {
     if (!active) return;
 
     let rafId = 0;
@@ -78,7 +71,6 @@ export function RomanticBackdropStage({
         <video
           ref={videoRef}
           src="/videos/couple-story.mp4"
-          muted
           playsInline
           preload="auto"
           onEnded={onVideoEnded}

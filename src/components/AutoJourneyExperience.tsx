@@ -23,6 +23,8 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { WEDDING_DATA, type DuaWish } from "@/data/wedding";
 import { RomanticBackdropStage } from "./RomanticBackdropStage";
@@ -106,6 +108,7 @@ export function AutoJourneyExperience({
 }) {
   const [activeChapter, setActiveChapter] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [manuallyPaused, setManuallyPaused] = useState(false);
   const [activeSheet, setActiveSheet] = useState<SheetType>(null);
   const [quickDua, setQuickDua] = useState("");
@@ -129,6 +132,11 @@ export function AutoJourneyExperience({
   const activeSheetRef = useRef<SheetType>(null);
   const manuallyPausedRef = useRef(false);
   const isAutoPlayingRef = useRef(true);
+  const isMutedRef = useRef(false);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
 
   useEffect(() => {
     activeSheetRef.current = activeSheet;
@@ -160,14 +168,27 @@ export function AutoJourneyExperience({
   const playVideoSafely = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = true;
-    video.defaultMuted = true;
+    video.muted = isMutedRef.current;
+    video.defaultMuted = isMutedRef.current;
     if (video.paused && !video.ended) {
       video.play().catch(() => {
-        // Ignore browser autoplay rejection if any
+        // Fallback to muted playback if browser blocks unmuted autoplay
+        video.muted = true;
+        isMutedRef.current = true;
+        setIsMuted(true);
+        video.play().catch(() => {});
       });
     }
   }, []);
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    isMutedRef.current = nextMuted;
+    if (videoRef.current) {
+      videoRef.current.muted = nextMuted;
+    }
+  };
 
   const pauseVideoSafely = useCallback(() => {
     const video = videoRef.current;
@@ -418,6 +439,19 @@ export function AutoJourneyExperience({
                   <Play className="w-2.5 h-2.5 text-[var(--gold-deep)]" />
                   <span>{isIvoryStage ? "Replay" : "Paused"}</span>
                 </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={isMuted ? "Unmute sound" : "Mute sound"}
+              title={isMuted ? "Unmute sound" : "Mute sound"}
+              className="inline-flex items-center justify-center rounded-full border border-[var(--gold)]/45 bg-[var(--ivory)]/82 backdrop-blur-md p-1.5 text-[var(--emerald-deep)] shadow-sm hover:bg-white cursor-pointer touch-manipulation"
+            >
+              {isMuted ? (
+                <VolumeX className="w-3 h-3 text-[var(--ink-muted)]" />
+              ) : (
+                <Volume2 className="w-3 h-3 text-[var(--gold-deep)]" />
               )}
             </button>
           </div>
