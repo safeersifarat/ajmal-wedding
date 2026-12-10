@@ -27,9 +27,15 @@ export interface StoryChapter {
 
 export interface DuaWish {
   id: string;
-  author: string;
-  relation: string;
   message: string;
+  timestamp?: string;
+}
+
+export interface RomanticScene {
+  id: string;
+  src: string;
+  alt: string;
+  tone: "light" | "twilight" | "emerald";
 }
 
 /**
@@ -63,6 +69,33 @@ export const WEDDING_DATA = {
     // ISO timestamp used for the live countdown timer
     targetIsoDate: "2027-03-27T11:00:00+04:00",
   },
+
+  romanticScenes: [
+    {
+      id: "courtyard",
+      src: "/images/hero-palace.jpg",
+      alt: "Sunlit white marble and gold Moorish wedding courtyard",
+      tone: "light",
+    },
+    {
+      id: "lanterns",
+      src: "/images/henna-evening.jpg",
+      alt: "Twilight Arabian courtyard glowing with golden brass lanterns",
+      tone: "twilight",
+    },
+    {
+      id: "nikah",
+      src: "/images/nikah-stage.jpg",
+      alt: "Draped ivory silk and jasmine floral Nikah pavilion",
+      tone: "light",
+    },
+    {
+      id: "walima",
+      src: "/images/walima-banquet.jpg",
+      alt: "Royal emerald and burnished gold Walima banquet hall",
+      tone: "emerald",
+    },
+  ] satisfies RomanticScene[],
 
   quranVerse: {
     arabic:
@@ -201,32 +234,23 @@ export const WEDDING_DATA = {
     address: "Royal Oasis Boulevard, Jumeirah Crescent, Dubai",
     conciergeNote:
       "Valet parking, dedicated prayer halls (Musalla) for brothers and sisters, and family seating areas are arranged across all three celebrations.",
-    rsvpDeadline: "February 25, 2027",
-    contactPhone: "+971 50 000 0000",
-    contactEmail: "rsvp@ajmalandsulthana.com",
   },
 
   initialDuas: [
     {
       id: "d1",
-      author: "Fayad & Family",
-      relation: "Groom's Family",
       message:
         "Barakallahu lakuma wa baraka alaykuma wa jama'a baynakuma fi khayr. May Allah fill your home with endless light and Barakah.",
     },
     {
       id: "d2",
-      author: "Younas & Family",
-      relation: "Bride's Family",
       message:
         "May your hearts always find tranquility in each other, and may every chapter ahead be blessed with mercy and joy.",
     },
     {
       id: "d3",
-      author: "Tariq & Amina",
-      relation: "Close Friends",
       message:
-        "Counting down the days to celebrate Ajmal & Sulthana! Wishing you a lifetime of laughter, travel, and faith together.",
+        "Wishing Ajmal & Sulthana a lifetime of faith, laughter, and beautiful memories together, Ameen.",
     },
   ] satisfies DuaWish[],
 };
