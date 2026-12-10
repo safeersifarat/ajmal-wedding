@@ -43,7 +43,7 @@ export const WEDDING_DATA = {
     groomParents: "S/o Mr. Mohammed Rafeek & Mrs. Sheena R",
     brideFirst: "Sulthana",
     brideFull: "Sulthana Younas",
-    brideParents: "D/o Mr. Muhhamed Younus Ali & Mrs. Rasiya Younas",
+    brideParents: "D/o Mr. Muhammed Younas Ali & Mrs. Rasiya Younas",
     monogram: "A & S",
     monogramArabic: "أجمل و سلطانة",
     hashtag: "#AjmalWedsSulthana",

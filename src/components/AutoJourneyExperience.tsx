@@ -692,8 +692,8 @@ export function AutoJourneyExperience({
                 </button>
 
                 {/* Warm Guest Welcome Note */}
-                <div className="mt-3 rounded-2xl border border-[var(--gold)]/25 bg-[var(--ivory-soft)]/70 px-4 py-2.5 text-center">
-                  <p className="font-serif italic text-xs sm:text-sm text-[var(--emerald-deep)]">
+                <div className="mt-3 rounded-2xl border border-[var(--gold)]/35 bg-[var(--ivory-soft)]/85 px-4 py-3 text-center">
+                  <p className="font-sans text-xs sm:text-[13px] font-medium text-[#141414] leading-relaxed">
                     With joyful hearts, we warmly welcome you to grace this
                     blessed evening with your presence.
                   </p>

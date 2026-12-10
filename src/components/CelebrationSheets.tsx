@@ -248,13 +248,6 @@ export function CelebrationSheets({
                             {ev.venue}, {ev.address}
                           </span>
                         </p>
-                        <p className="flex items-center gap-2">
-                          <Sparkles className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                          <span>
-                            We warmly welcome you to join us and celebrate this
-                            blessed evening together.
-                          </span>
-                        </p>
                       </div>
 
                       <div className="mt-4 flex items-center gap-2.5">
@@ -278,6 +271,18 @@ export function CelebrationSheets({
                       </div>
                     </div>
                   ))}
+
+                  {/* Separate Warm Welcome Box */}
+                  <div className="rounded-2xl border border-[var(--gold)]/40 bg-[var(--ivory-soft)]/85 p-4 text-center shadow-sm">
+                    <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] text-[var(--gold-deep)] font-semibold">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Warm Welcome</span>
+                    </p>
+                    <p className="mt-1.5 font-sans text-xs sm:text-sm font-medium text-[#141414] leading-relaxed">
+                      We warmly welcome you to join us and celebrate this
+                      blessed evening together with your presence and Duas.
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
