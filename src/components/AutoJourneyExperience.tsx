@@ -580,7 +580,7 @@ export function AutoJourneyExperience({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-[340px] rounded-3xl border border-[var(--gold)]/45 bg-[var(--ivory)]/82 backdrop-blur-md px-4 py-3.5 shadow-[0_12px_36px_rgba(61,44,12,0.16)]"
+                className="w-full max-w-[356px] rounded-3xl border border-[var(--gold)]/45 bg-[var(--ivory)]/82 backdrop-blur-md px-3.5 py-3.5 shadow-[0_12px_36px_rgba(61,44,12,0.16)]"
               >
                 <p className="text-[9px] uppercase tracking-[0.28em] text-[var(--gold-deep)] font-semibold">
                   Written in Qadr
@@ -590,19 +590,19 @@ export function AutoJourneyExperience({
                 </h2>
 
                 <div className="mt-2.5 grid grid-cols-1 gap-2 text-xs">
-                  <div className="rounded-2xl border border-[var(--gold)]/30 bg-white/80 px-3 py-2">
+                  <div className="rounded-2xl border border-[var(--gold)]/30 bg-white/80 px-2.5 py-2">
                     <p className="font-serif text-base text-[var(--emerald-deep)] font-semibold">
                       {WEDDING_DATA.couple.groomFull}
                     </p>
-                    <p className="text-[11px] text-[var(--ink-muted)]">
+                    <p className="mt-0.5 whitespace-nowrap text-[clamp(8.5px,2.5vw,10.5px)] text-[var(--ink-muted)] font-medium tracking-tight">
                       {WEDDING_DATA.couple.groomParents}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[var(--gold)]/30 bg-white/80 px-3 py-2">
+                  <div className="rounded-2xl border border-[var(--gold)]/30 bg-white/80 px-2.5 py-2">
                     <p className="font-serif text-base text-[var(--emerald-deep)] font-semibold">
                       {WEDDING_DATA.couple.brideFull}
                     </p>
-                    <p className="text-[11px] text-[var(--ink-muted)]">
+                    <p className="mt-0.5 whitespace-nowrap text-[clamp(8.5px,2.5vw,10.5px)] text-[var(--ink-muted)] font-medium tracking-tight">
                       {WEDDING_DATA.couple.brideParents}
                     </p>
                   </div>
