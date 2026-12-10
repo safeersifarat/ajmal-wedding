@@ -1,18 +1,73 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import gsap from "gsap";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { WEDDING_DATA } from "@/data/wedding";
-import { EmbossedFloralBorder, OvalWaxSeal } from "./EmbossedCardFrame";
+import { EmbossedFloralCardBase, OvalWaxSeal } from "./EmbossedCardFrame";
 import { GoldDustCanvas } from "./GoldDustCanvas";
 
 type GateStage =
   | "sealed"
-  | "flap-opening"
-  | "ribbon"
-  | "curtain"
+  | "animating"
   | "revealed";
+
+/**
+ * Generates smooth SVG path strings for the left & right silk curtains
+ * pinned at anchor tie-back points on both outer edges.
+ * p = 0: curtains touch cleanly down center (x = 215).
+ * p = 0..1: center parts like pulling/tearing silk from middle toward left (54, 430) & right (376, 430).
+ */
+function buildCurtainPaths(p: number) {
+  const ease = p * p * (3 - 2 * p);
+  // Center waist pulls outward rapidly first (creating diamond/almond opening in center!)
+  const waistPull = Math.pow(ease, 0.72);
+  // Top & bottom edges follow more gradually, keeping curtains anchored to the sides
+  const edgePull = Math.pow(ease, 1.38);
+
+  const leftTopX = 216 - 208 * edgePull;
+  const leftWaistX = 216 - 166 * waistPull;
+  const leftBottomX = 216 - 208 * edgePull;
+
+  const rightTopX = 214 + 208 * edgePull;
+  const rightWaistX = 214 + 166 * waistPull;
+  const rightBottomX = 214 + 208 * edgePull;
+
+  const leftPath = `
+    M 0 0
+    L ${leftTopX.toFixed(1)} 0
+    C ${(leftTopX - 6 * waistPull).toFixed(1)} 175,
+      ${(leftWaistX + 6).toFixed(1)} 325,
+      ${leftWaistX.toFixed(1)} 430
+    C ${(leftWaistX + 6).toFixed(1)} 535,
+      ${(leftBottomX - 6 * waistPull).toFixed(1)} 685,
+      ${leftBottomX.toFixed(1)} 860
+    L 0 860 Z
+  `;
+
+  const rightPath = `
+    M 430 0
+    L ${rightTopX.toFixed(1)} 0
+    C ${(rightTopX + 6 * waistPull).toFixed(1)} 175,
+      ${(rightWaistX - 6).toFixed(1)} 325,
+      ${rightWaistX.toFixed(1)} 430
+    C ${(rightWaistX - 6).toFixed(1)} 535,
+      ${(rightBottomX + 6 * waistPull).toFixed(1)} 685,
+      ${rightBottomX.toFixed(1)} 860
+    L 430 860 Z
+  `;
+
+  return {
+    leftPath,
+    rightPath,
+    leftWaistX,
+    rightWaistX,
+    pleatOpacity: Math.min(0.85, 0.2 + ease * 0.75),
+    curtainOpacity: p > 0.86 ? Math.max(0, 1 - (p - 0.86) / 0.14) : 1,
+  };
+}
 
 export function InvitationGate({
   isOpen,
@@ -22,40 +77,247 @@ export function InvitationGate({
   onOpen: () => void;
 }) {
   const [stage, setStage] = useState<GateStage>("sealed");
-  const touchStartY = useRef<number | null>(null);
-  const timersRef = useRef<number[]>([]);
+  const [curtainProgress, setCurtainProgress] = useState(0);
 
-  const clearTimers = () => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-  };
+  const touchStartY = useRef<number | null>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Refs animated smoothly by GSAP timeline
+  const sealRef = useRef<HTMLDivElement | null>(null);
+  const topFlapRef = useRef<HTMLDivElement | null>(null);
+  const envelopeBodyRef = useRef<HTMLDivElement | null>(null);
+  const leftFlapRef = useRef<HTMLDivElement | null>(null);
+  const rightFlapRef = useRef<HTMLDivElement | null>(null);
+  const bottomFlapRef = useRef<HTMLDivElement | null>(null);
+
+  const ribbonLayerRef = useRef<HTMLDivElement | null>(null);
+  const bandLeftRef = useRef<HTMLDivElement | null>(null);
+  const bandRightRef = useRef<HTMLDivElement | null>(null);
+  const bowLoopLeftRef = useRef<SVGGElement | null>(null);
+  const bowLoopRightRef = useRef<SVGGElement | null>(null);
+  const bowTailLeftRef = useRef<SVGGElement | null>(null);
+  const bowTailRightRef = useRef<SVGGElement | null>(null);
+  const bowKnotRef = useRef<SVGGElement | null>(null);
+
+  const cardTextRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    return () => clearTimers();
+    return () => {
+      tlRef.current?.kill();
+    };
   }, []);
 
   const handleSealClick = () => {
     if (stage !== "sealed") return;
-    setStage("flap-opening");
+    setStage("animating");
 
-    // 1. Triangle flap opens upward, then transitions smoothly into ribbon view
-    timersRef.current.push(
-      window.setTimeout(() => setStage("ribbon"), 950)
-    );
-    // 2. Ribbon & bow automatically unfold/untie, then curtains part
-    timersRef.current.push(
-      window.setTimeout(() => setStage("curtain"), 2350)
-    );
-    // 3. Curtains part to the sides, revealing inner invitation card
-    timersRef.current.push(
-      window.setTimeout(() => setStage("revealed"), 3450)
-    );
+    tlRef.current?.kill();
+    const proxy = { curtain: 0 };
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        setStage("revealed");
+      },
+    });
+    tlRef.current = tl;
+
+    // -------------------------------------------------------------
+    // PHASE 1 (0.0s -> 1.85s): Wax seal lifts & 3D petal envelope unfolds
+    // -------------------------------------------------------------
+    tl.to(
+      sealRef.current,
+      {
+        scale: 0.82,
+        y: -18,
+        opacity: 0,
+        duration: 0.65,
+        ease: "power2.inOut",
+      },
+      0
+    )
+      .to(
+        topFlapRef.current,
+        {
+          rotateX: 175,
+          duration: 1.45,
+          ease: "power2.inOut",
+        },
+        0.22
+      )
+      .to(
+        leftFlapRef.current,
+        {
+          rotateY: -120,
+          x: -24,
+          opacity: 0,
+          duration: 1.3,
+          ease: "power2.inOut",
+        },
+        0.75
+      )
+      .to(
+        rightFlapRef.current,
+        {
+          rotateY: 120,
+          x: 24,
+          opacity: 0,
+          duration: 1.3,
+          ease: "power2.inOut",
+        },
+        0.75
+      )
+      .to(
+        bottomFlapRef.current,
+        {
+          rotateX: -125,
+          y: 28,
+          opacity: 0,
+          duration: 1.3,
+          ease: "power2.inOut",
+        },
+        0.82
+      )
+      .to(
+        envelopeBodyRef.current,
+        {
+          opacity: 0,
+          scale: 1.03,
+          duration: 1.0,
+          ease: "power2.out",
+        },
+        1.15
+      )
+
+      // -------------------------------------------------------------
+      // PHASE 2 (2.15s -> 4.85s): Pause to admire sheer organza bow,
+      // then smoothly untie loops, tails & pull bands aside
+      // -------------------------------------------------------------
+      .to(
+        bowKnotRef.current,
+        {
+          scale: 0.85,
+          opacity: 0.65,
+          duration: 0.65,
+          transformOrigin: "center center",
+          ease: "power2.out",
+        },
+        2.95
+      )
+      .to(
+        bowTailLeftRef.current,
+        {
+          x: -46,
+          y: 28,
+          rotation: -18,
+          opacity: 0,
+          duration: 1.45,
+          transformOrigin: "top right",
+          ease: "power2.inOut",
+        },
+        3.05
+      )
+      .to(
+        bowTailRightRef.current,
+        {
+          x: 46,
+          y: 28,
+          rotation: 18,
+          opacity: 0,
+          duration: 1.45,
+          transformOrigin: "top left",
+          ease: "power2.inOut",
+        },
+        3.05
+      )
+      .to(
+        bowLoopLeftRef.current,
+        {
+          x: -56,
+          scaleX: 0.45,
+          opacity: 0,
+          duration: 1.35,
+          transformOrigin: "right center",
+          ease: "power2.inOut",
+        },
+        3.15
+      )
+      .to(
+        bowLoopRightRef.current,
+        {
+          x: 56,
+          scaleX: 0.45,
+          opacity: 0,
+          duration: 1.35,
+          transformOrigin: "left center",
+          ease: "power2.inOut",
+        },
+        3.15
+      )
+      .to(
+        bandLeftRef.current,
+        {
+          xPercent: -105,
+          opacity: 0,
+          duration: 1.5,
+          ease: "power2.inOut",
+        },
+        3.3
+      )
+      .to(
+        bandRightRef.current,
+        {
+          xPercent: 105,
+          opacity: 0,
+          duration: 1.5,
+          ease: "power2.inOut",
+        },
+        3.3
+      )
+      .to(
+        ribbonLayerRef.current,
+        {
+          opacity: 0,
+          duration: 0.6,
+          ease: "power1.out",
+        },
+        4.35
+      )
+
+      // -------------------------------------------------------------
+      // PHASE 3 (4.45s -> 7.05s): Twin curtains pinned at outer points
+      // pull smoothly outward from center like parting cloth!
+      // -------------------------------------------------------------
+      .to(
+        proxy,
+        {
+          curtain: 1,
+          duration: 2.6,
+          ease: "power2.inOut",
+          onUpdate: () => {
+            setCurtainProgress(proxy.curtain);
+          },
+        },
+        4.45
+      )
+      .fromTo(
+        cardTextRef.current,
+        { opacity: 0.12, scale: 0.96 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 1.8,
+          ease: "power2.out",
+        },
+        5.05
+      );
   };
 
   const handleEnterSite = () => {
-    clearTimers();
+    tlRef.current?.kill();
     onOpen();
   };
+
+  const curtain = buildCurtainPaths(curtainProgress);
 
   return (
     <AnimatePresence>
@@ -65,8 +327,8 @@ export function InvitationGate({
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            y: -40,
-            transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+            y: -36,
+            transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
           }}
           onTouchStart={(e) => {
             touchStartY.current = e.touches[0]?.clientY ?? null;
@@ -81,34 +343,26 @@ export function InvitationGate({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--emerald-deep)] mashrabiya-pattern-dark overflow-hidden"
           style={{ height: "100dvh" }}
         >
-          <GoldDustCanvas count={36} />
+          <GoldDustCanvas count={34} />
 
-          {/* Mobile-First Fullscreen Stage (9:16 card frame on desktop, edge-to-edge on mobile) */}
-          <div className="relative h-full w-full sm:h-[min(92dvh,840px)] sm:w-[min(92vw,440px)] sm:rounded-[2.25rem] sm:border sm:border-[var(--gold-bright)]/45 overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.65)] bg-[#f7efdf]">
-            {/* ==============================================================
-                UNDERNEATH INVITATION CARD + EMBOSSED BORDER (Stages 2, 3, 4)
-               ============================================================== */}
-            <EmbossedFloralBorder />
+          {/* Mobile-First 9:16 Stage (full-screen on mobile, phone card frame on desktop) */}
+          <div className="relative h-full w-full sm:h-[min(92dvh,850px)] sm:w-[min(92vw,440px)] sm:rounded-[2.25rem] sm:border sm:border-[var(--gold-bright)]/45 overflow-hidden shadow-[0_32px_95px_rgba(0,0,0,0.68)] bg-[#f7efdf]">
+            {/* ============================================================
+                UNDERNEATH INVITATION CARD + PHOTOREALISTIC EMBOSSED FRAME
+               ============================================================ */}
+            <EmbossedFloralCardBase />
 
-            {/* Revealed Center Invitation Copy (Visible behind ribbon & curtains!) */}
-            <motion.div
-              animate={{
-                opacity:
-                  stage === "revealed"
-                    ? 1
-                    : stage === "curtain"
-                    ? 0.88
-                    : 0.2,
-                scale: stage === "revealed" ? 1 : 0.97,
-              }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 flex h-full flex-col items-center justify-center px-12 text-center"
+            {/* Inner Invitation Copy (Revealed smoothly behind parting curtains) */}
+            <div
+              ref={cardTextRef}
+              style={{ opacity: stage === "sealed" ? 0.12 : undefined }}
+              className="relative z-10 flex h-full flex-col items-center justify-center px-14 text-center"
             >
               <p className="font-arabic text-xl sm:text-2xl text-[var(--gold-deep)]">
                 {WEDDING_DATA.bismillahArabic}
               </p>
 
-              <p className="mt-4 text-[11px] sm:text-xs uppercase tracking-[0.26em] text-[var(--ink-muted)] leading-relaxed">
+              <p className="mt-4 text-[10px] sm:text-xs uppercase tracking-[0.26em] text-[var(--ink-muted)] leading-relaxed">
                 Together with
                 <br />
                 their families
@@ -126,7 +380,7 @@ export function InvitationGate({
                 </h1>
               </div>
 
-              <p className="font-serif text-sm sm:text-base tracking-[0.2em] text-[var(--ink-muted)]">
+              <p className="font-serif text-sm sm:text-base tracking-[0.22em] text-[var(--ink-muted)]">
                 27 · 03 · 2027
               </p>
 
@@ -134,7 +388,7 @@ export function InvitationGate({
                 <p className="font-serif text-lg sm:text-xl font-medium text-[var(--emerald-deep)]">
                   Al-Qasr Royal Pavilion
                 </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-[0.3em] text-[var(--ink-muted)]">
+                <p className="mt-0.5 text-[10px] uppercase tracking-[0.28em] text-[var(--ink-muted)]">
                   Dubai · United Arab Emirates
                 </p>
               </div>
@@ -145,356 +399,384 @@ export function InvitationGate({
                   onClick={handleEnterSite}
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25, duration: 0.6 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="mt-8 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/70 bg-gradient-to-r from-[var(--emerald-deep)] via-[var(--emerald)] to-[var(--emerald-deep)] px-6 py-3 text-[11px] uppercase tracking-[0.24em] font-semibold text-[var(--gold-bright)] shadow-[0_12px_30px_rgba(7,29,24,0.28)] cursor-pointer touch-manipulation"
+                  transition={{ delay: 0.15, duration: 0.7 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="mt-7 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/70 bg-gradient-to-r from-[var(--emerald-deep)] via-[var(--emerald)] to-[var(--emerald-deep)] px-6 py-3 text-[11px] uppercase tracking-[0.24em] font-semibold text-[var(--gold-bright)] shadow-[0_12px_30px_rgba(7,29,24,0.28)] cursor-pointer touch-manipulation"
                 >
                   <span>Enter Celebration</span>
                   <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
                 </motion.button>
               )}
-            </motion.div>
+            </div>
 
-            {/* ==============================================================
-                STAGE 3: TRANSLUCENT SILK CURTAINS (Part from Center Outward)
-               ============================================================== */}
-            {(stage === "ribbon" ||
-              stage === "curtain" ||
-              stage === "revealed") && (
-              <div
-                className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+            {/* ============================================================
+                STAGE 3: TIE-BACK PINCHED SILK CURTAINS (Part from Center)
+               ============================================================ */}
+            {curtain.curtainOpacity > 0.01 && (
+              <svg
+                viewBox="0 0 430 860"
+                preserveAspectRatio="none"
+                style={{ opacity: curtain.curtainOpacity }}
+                className="pointer-events-none absolute inset-0 z-20 h-full w-full"
                 aria-hidden="true"
               >
-                {/* Left Silk Curtain Panel */}
-                <motion.div
-                  initial={{ x: "0%", scaleX: 1 }}
-                  animate={
-                    stage === "curtain" || stage === "revealed"
-                      ? { x: "-92%", scaleX: 0.65, opacity: 0.15 }
-                      : { x: "0%", scaleX: 1, opacity: 1 }
-                  }
-                  transition={{
-                    duration: 1.15,
-                    ease: [0.65, 0, 0.35, 1],
-                  }}
-                  style={{ originX: 0 }}
-                  className="absolute inset-y-0 left-0 w-[52%] backdrop-blur-[3px] border-r border-white/60 shadow-[12px_0_35px_rgba(141,105,18,0.18)]"
-                >
-                  <div
-                    className="h-full w-full"
-                    style={{
-                      background:
-                        "linear-gradient(105deg, rgba(246,236,214,0.92) 0%, rgba(255,252,246,0.88) 38%, rgba(232,212,168,0.85) 68%, rgba(255,250,238,0.94) 100%)",
-                    }}
-                  />
-                  {/* Soft vertical pleated folds */}
-                  <div
-                    className="absolute inset-0 opacity-45"
-                    style={{
-                      backgroundImage:
-                        "repeating-linear-gradient(95deg, transparent 0px, transparent 22px, rgba(200,157,40,0.14) 26px, rgba(255,255,255,0.6) 34px, transparent 42px)",
-                    }}
-                  />
-                </motion.div>
+                <defs>
+                  {/* Translucent sheer pearl-champagne organza shading so embossed floral frame shows through */}
+                  <linearGradient id="curtainLeftGrad" x1="0" y1="0.2" x2="1" y2="0.8">
+                    <stop offset="0%" stopColor="#efe2ca" stopOpacity="0.58" />
+                    <stop offset="45%" stopColor="#fffdf7" stopOpacity="0.72" />
+                    <stop offset="82%" stopColor="#e8d4ad" stopOpacity="0.62" />
+                    <stop offset="100%" stopColor="#fffcf3" stopOpacity="0.82" />
+                  </linearGradient>
+                  <linearGradient id="curtainRightGrad" x1="1" y1="0.2" x2="0" y2="0.8">
+                    <stop offset="0%" stopColor="#efe2ca" stopOpacity="0.58" />
+                    <stop offset="45%" stopColor="#fffdf7" stopOpacity="0.72" />
+                    <stop offset="82%" stopColor="#e8d4ad" stopOpacity="0.62" />
+                    <stop offset="100%" stopColor="#fffcf3" stopOpacity="0.82" />
+                  </linearGradient>
+                  <filter id="curtainShadow" x="-15%" y="-10%" width="130%" height="120%">
+                    <feDropShadow
+                      dx="0"
+                      dy="4"
+                      stdDeviation="7"
+                      floodColor="#6f5012"
+                      floodOpacity="0.24"
+                    />
+                  </filter>
+                </defs>
 
-                {/* Right Silk Curtain Panel */}
-                <motion.div
-                  initial={{ x: "0%", scaleX: 1 }}
-                  animate={
-                    stage === "curtain" || stage === "revealed"
-                      ? { x: "92%", scaleX: 0.65, opacity: 0.15 }
-                      : { x: "0%", scaleX: 1, opacity: 1 }
-                  }
-                  transition={{
-                    duration: 1.15,
-                    ease: [0.65, 0, 0.35, 1],
+                {/* Left Curtain Panel */}
+                <g filter="url(#curtainShadow)">
+                  <path
+                    d={curtain.leftPath}
+                    fill="url(#curtainLeftGrad)"
+                    stroke="rgba(255,255,255,0.8)"
+                    strokeWidth="1.4"
+                  />
+                  {/* Dynamic fan pleats radiating from left tie-back pinch point (54, 430) */}
+                  <g
+                    stroke="rgba(166,125,38,0.28)"
+                    strokeWidth="1.4"
+                    opacity={curtain.pleatOpacity}
+                  >
+                    <line x1="28" y1="430" x2={curtain.leftWaistX - 4} y2="395" />
+                    <line x1="28" y1="430" x2={curtain.leftWaistX - 2} y2="418" />
+                    <line x1="28" y1="430" x2={curtain.leftWaistX - 2} y2="442" />
+                    <line x1="28" y1="430" x2={curtain.leftWaistX - 4} y2="465" />
+                    <line x1="28" y1="430" x2={Math.max(40, curtain.leftWaistX - 18)} y2="355" />
+                    <line x1="28" y1="430" x2={Math.max(40, curtain.leftWaistX - 18)} y2="505" />
+                  </g>
+                </g>
+
+                {/* Right Curtain Panel */}
+                <g filter="url(#curtainShadow)">
+                  <path
+                    d={curtain.rightPath}
+                    fill="url(#curtainRightGrad)"
+                    stroke="rgba(255,255,255,0.8)"
+                    strokeWidth="1.4"
+                  />
+                  {/* Dynamic fan pleats radiating from right tie-back pinch point (402, 430) */}
+                  <g
+                    stroke="rgba(166,125,38,0.28)"
+                    strokeWidth="1.4"
+                    opacity={curtain.pleatOpacity}
+                  >
+                    <line x1="402" y1="430" x2={curtain.rightWaistX + 4} y2="395" />
+                    <line x1="402" y1="430" x2={curtain.rightWaistX + 2} y2="418" />
+                    <line x1="402" y1="430" x2={curtain.rightWaistX + 2} y2="442" />
+                    <line x1="402" y1="430" x2={curtain.rightWaistX + 4} y2="465" />
+                    <line x1="402" y1="430" x2={Math.min(390, curtain.rightWaistX + 18)} y2="355" />
+                    <line x1="402" y1="430" x2={Math.min(390, curtain.rightWaistX + 18)} y2="505" />
+                  </g>
+                </g>
+              </svg>
+            )}
+
+            {/* ============================================================
+                STAGE 2: REALISTIC SHEER ORGANZA RIBBON & BOW
+               ============================================================ */}
+            {stage !== "revealed" && (
+              <div
+                ref={ribbonLayerRef}
+                className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden"
+                aria-hidden="true"
+              >
+                {/* Left Sheer Organza Band */}
+                <div
+                  ref={bandLeftRef}
+                  className="absolute left-0 right-1/2 top-1/2 -translate-y-1/2 h-14 sm:h-16"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(250,238,208,0.58) 28%, rgba(214,179,102,0.42) 52%, rgba(250,238,208,0.62) 82%, rgba(255,255,255,0.82) 100%)",
+                    borderTop: "1.5px solid rgba(255,255,255,0.85)",
+                    borderBottom: "1.5px solid rgba(214,179,102,0.45)",
+                    boxShadow: "0 10px 26px rgba(107,79,22,0.18)",
                   }}
-                  style={{ originX: 1 }}
-                  className="absolute inset-y-0 right-0 w-[52%] backdrop-blur-[3px] border-l border-white/60 shadow-[-12px_0_35px_rgba(141,105,18,0.18)]"
+                />
+
+                {/* Right Sheer Organza Band */}
+                <div
+                  ref={bandRightRef}
+                  className="absolute left-1/2 right-0 top-1/2 -translate-y-1/2 h-14 sm:h-16"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(250,238,208,0.58) 28%, rgba(214,179,102,0.42) 52%, rgba(250,238,208,0.62) 82%, rgba(255,255,255,0.82) 100%)",
+                    borderTop: "1.5px solid rgba(255,255,255,0.85)",
+                    borderBottom: "1.5px solid rgba(214,179,102,0.45)",
+                    boxShadow: "0 10px 26px rgba(107,79,22,0.18)",
+                  }}
+                />
+
+                {/* Multi-layered Sheer Organza Bow SVG */}
+                <svg
+                  viewBox="0 0 360 300"
+                  className="relative w-80 sm:w-[22rem] drop-shadow-[0_14px_26px_rgba(92,66,14,0.28)]"
                 >
-                  <div
-                    className="h-full w-full"
-                    style={{
-                      background:
-                        "linear-gradient(255deg, rgba(246,236,214,0.92) 0%, rgba(255,252,246,0.88) 38%, rgba(232,212,168,0.85) 68%, rgba(255,250,238,0.94) 100%)",
-                    }}
-                  />
-                  <div
-                    className="absolute inset-0 opacity-45"
-                    style={{
-                      backgroundImage:
-                        "repeating-linear-gradient(85deg, transparent 0px, transparent 22px, rgba(200,157,40,0.14) 26px, rgba(255,255,255,0.6) 34px, transparent 42px)",
-                    }}
-                  />
-                </motion.div>
+                  <defs>
+                    <linearGradient id="organzaSilk" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+                      <stop offset="32%" stopColor="#f9edd0" stopOpacity="0.72" />
+                      <stop offset="68%" stopColor="#dfbf74" stopOpacity="0.58" />
+                      <stop offset="100%" stopColor="#fffaf0" stopOpacity="0.9" />
+                    </linearGradient>
+                    <linearGradient id="organzaShadow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8d6912" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#fffcf2" stopOpacity="0.1" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Left Draped Ribbon Tail */}
+                  <g ref={bowTailLeftRef}>
+                    <path
+                      d="M 168 124 C 138 168, 94 236, 54 276 L 96 286 C 132 234, 158 176, 174 134 Z"
+                      fill="url(#organzaSilk)"
+                      stroke="rgba(255,255,255,0.9)"
+                      strokeWidth="1.4"
+                    />
+                    <path
+                      d="M 166 130 C 138 176, 100 238, 72 278"
+                      fill="none"
+                      stroke="rgba(166,125,38,0.28)"
+                      strokeWidth="2"
+                    />
+                  </g>
+
+                  {/* Right Draped Ribbon Tail */}
+                  <g ref={bowTailRightRef}>
+                    <path
+                      d="M 192 124 C 222 168, 266 236, 306 276 L 264 286 C 228 234, 202 176, 186 134 Z"
+                      fill="url(#organzaSilk)"
+                      stroke="rgba(255,255,255,0.9)"
+                      strokeWidth="1.4"
+                    />
+                    <path
+                      d="M 194 130 C 222 176, 260 238, 288 278"
+                      fill="none"
+                      stroke="rgba(166,125,38,0.28)"
+                      strokeWidth="2"
+                    />
+                  </g>
+
+                  {/* Left Puffed Organza Bow Loop (Back & Front Folds) */}
+                  <g ref={bowLoopLeftRef}>
+                    <path
+                      d="M 170 110 C 118 34, 24 44, 28 112 C 32 174, 122 162, 170 124 Z"
+                      fill="url(#organzaSilk)"
+                      stroke="rgba(255,255,255,0.92)"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M 164 114 C 122 66, 56 78, 56 112 C 56 144, 124 142, 166 120 Z"
+                      fill="url(#organzaShadow)"
+                    />
+                    <path
+                      d="M 160 116 Q 108 106 60 112"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.72)"
+                      strokeWidth="1.6"
+                    />
+                  </g>
+
+                  {/* Right Puffed Organza Bow Loop */}
+                  <g ref={bowLoopRightRef}>
+                    <path
+                      d="M 190 110 C 242 34, 336 44, 332 112 C 328 174, 238 162, 190 124 Z"
+                      fill="url(#organzaSilk)"
+                      stroke="rgba(255,255,255,0.92)"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M 196 114 C 238 66, 304 78, 304 112 C 304 144, 236 142, 194 120 Z"
+                      fill="url(#organzaShadow)"
+                    />
+                    <path
+                      d="M 200 116 Q 252 106 300 112"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.72)"
+                      strokeWidth="1.6"
+                    />
+                  </g>
+
+                  {/* Center Gathered Satin Knot */}
+                  <g ref={bowKnotRef}>
+                    <rect
+                      x="162"
+                      y="98"
+                      width="36"
+                      height="38"
+                      rx="14"
+                      fill="url(#organzaSilk)"
+                      stroke="rgba(255,255,255,0.95)"
+                      strokeWidth="1.6"
+                    />
+                    <path
+                      d="M 168 108 Q 180 114 192 108 M 168 122 Q 180 128 192 122"
+                      fill="none"
+                      stroke="rgba(166,125,38,0.32)"
+                      strokeWidth="1.2"
+                    />
+                  </g>
+                </svg>
               </div>
             )}
 
-            {/* ==============================================================
-                STAGE 2: ORGANZA SILK RIBBON & BOW (Auto Unfolds)
-               ============================================================== */}
-            {(stage === "ribbon" || stage === "curtain") && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={
-                  stage === "ribbon"
-                    ? { opacity: 1 }
-                    : { opacity: 0, scale: 1.08 }
-                }
-                transition={{ duration: 0.75, ease: "easeInOut" }}
-                className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
-                aria-hidden="true"
-              >
-                {/* Left & Right Horizontal Organza Bands Pulling Apart */}
-                <motion.div
-                  initial={{ x: 0, scaleX: 1 }}
-                  animate={
-                    stage === "curtain"
-                      ? { x: "-100%", opacity: 0 }
-                      : { x: 0, opacity: 1 }
-                  }
-                  transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
-                  className="absolute left-0 right-1/2 top-1/2 -translate-y-1/2 h-14 sm:h-16 border-y border-white/70 shadow-[0_8px_24px_rgba(141,105,18,0.18)]"
-                  style={{
-                    background:
-                      "linear-gradient(180deg, rgba(255,252,245,0.85) 0%, rgba(236,209,120,0.52) 50%, rgba(255,252,245,0.85) 100%)",
-                  }}
-                />
-                <motion.div
-                  initial={{ x: 0, scaleX: 1 }}
-                  animate={
-                    stage === "curtain"
-                      ? { x: "100%", opacity: 0 }
-                      : { x: 0, opacity: 1 }
-                  }
-                  transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
-                  className="absolute left-1/2 right-0 top-1/2 -translate-y-1/2 h-14 sm:h-16 border-y border-white/70 shadow-[0_8px_24px_rgba(141,105,18,0.18)]"
-                  style={{
-                    background:
-                      "linear-gradient(180deg, rgba(255,252,245,0.85) 0%, rgba(236,209,120,0.52) 50%, rgba(255,252,245,0.85) 100%)",
-                  }}
-                />
-
-                {/* Center Translucent Satin Bow SVG (Unties Automatically) */}
-                <motion.svg
-                  viewBox="0 0 320 260"
-                  className="relative w-72 sm:w-80 drop-shadow-[0_14px_24px_rgba(141,105,18,0.28)]"
-                  initial={{ scale: 0.94, opacity: 0.8 }}
-                  animate={
-                    stage === "curtain"
-                      ? { scale: 1.18, opacity: 0 }
-                      : { scale: 1, opacity: 1 }
-                  }
-                  transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <defs>
-                    <linearGradient id="bowSilk" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-                      <stop offset="45%" stopColor="#f6e3a8" stopOpacity="0.88" />
-                      <stop offset="100%" stopColor="#cfa43b" stopOpacity="0.72" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Left Tail */}
-                  <motion.path
-                    d="M 152 110 C 120 148, 86 205, 58 242 L 88 248 C 118 202, 140 154, 158 118 Z"
-                    fill="url(#bowSilk)"
-                    stroke="#fff9ea"
-                    strokeWidth="1.2"
-                    animate={
-                      stage === "curtain"
-                        ? { x: -42, y: 24, rotate: -14, opacity: 0 }
-                        : { x: 0, y: 0, rotate: 0, opacity: 1 }
-                    }
-                    transition={{ duration: 0.85 }}
-                  />
-
-                  {/* Right Tail */}
-                  <motion.path
-                    d="M 168 110 C 200 148, 234 205, 262 242 L 232 248 C 202 202, 180 154, 162 118 Z"
-                    fill="url(#bowSilk)"
-                    stroke="#fff9ea"
-                    strokeWidth="1.2"
-                    animate={
-                      stage === "curtain"
-                        ? { x: 42, y: 24, rotate: 14, opacity: 0 }
-                        : { x: 0, y: 0, rotate: 0, opacity: 1 }
-                    }
-                    transition={{ duration: 0.85 }}
-                  />
-
-                  {/* Left Bow Loop */}
-                  <motion.path
-                    d="M 154 98 C 110 42, 32 50, 36 102 C 40 148, 114 142, 154 110 Z"
-                    fill="url(#bowSilk)"
-                    stroke="#fff9ea"
-                    strokeWidth="1.4"
-                    animate={
-                      stage === "curtain"
-                        ? { scaleX: 0.55, x: -35, opacity: 0 }
-                        : { scaleX: 1, x: 0, opacity: 1 }
-                    }
-                    transition={{ duration: 0.7 }}
-                  />
-
-                  {/* Right Bow Loop */}
-                  <motion.path
-                    d="M 166 98 C 210 42, 288 50, 284 102 C 280 148, 206 142, 166 110 Z"
-                    fill="url(#bowSilk)"
-                    stroke="#fff9ea"
-                    strokeWidth="1.4"
-                    animate={
-                      stage === "curtain"
-                        ? { scaleX: 0.55, x: 35, opacity: 0 }
-                        : { scaleX: 1, x: 0, opacity: 1 }
-                    }
-                    transition={{ duration: 0.7 }}
-                  />
-
-                  {/* Center Satin Knot */}
-                  <rect
-                    x="146"
-                    y="88"
-                    width="28"
-                    height="32"
-                    rx="11"
-                    fill="url(#bowSilk)"
-                    stroke="#fffdf7"
-                    strokeWidth="1.5"
-                  />
-                </motion.svg>
-              </motion.div>
-            )}
-
-            {/* ==============================================================
-                STAGE 1: TEXTURED ENVELOPE WITH TRIANGLE FLAP + OVAL WAX SEAL
-               ============================================================== */}
-            {(stage === "sealed" || stage === "flap-opening") && (
-              <motion.div
-                initial={{ opacity: 1 }}
-                animate={
-                  stage === "flap-opening"
-                    ? { opacity: 0, transition: { delay: 0.65, duration: 0.35 } }
-                    : { opacity: 1 }
-                }
+            {/* ============================================================
+                STAGE 1: SCULPTED PETAL ENVELOPE + 3D UNFOLDING FLAPS + SEAL
+               ============================================================ */}
+            {stage !== "revealed" && (
+              <div
+                ref={envelopeBodyRef}
                 className="absolute inset-0 z-40 overflow-hidden"
-                style={{ perspective: 1400 }}
+                style={{ perspective: 1500 }}
               >
-                {/* Textured Silk-Petal Envelope Base */}
+                {/* Left Sculpted Petal Triangle Flap */}
                 <div
-                  className="absolute inset-0"
+                  ref={leftFlapRef}
                   style={{
-                    background:
-                      "radial-gradient(circle at 50% 42%, #fffcf4 0%, #f4ead6 58%, #e4d1ae 100%)",
+                    transformOrigin: "left center",
+                    clipPath: "polygon(0 0, 51% 50%, 0 100%)",
                   }}
-                />
-
-                {/* Subtle Sculpted Petal / Silk Texture Lines matching Screenshot 1 */}
-                <svg
-                  viewBox="0 0 430 860"
-                  preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
-                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
                 >
-                  <defs>
-                    <linearGradient id="petalShade" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-                      <stop offset="60%" stopColor="#ecd8b2" stopOpacity="0.6" />
-                      <stop offset="100%" stopColor="#c9a55b" stopOpacity="0.35" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0 120 Q 150 260 40 520 Q -20 680 90 860 L 0 860 Z"
-                    fill="url(#petalShade)"
+                  <Image
+                    src="/images/envelope-petal-paper.jpg"
+                    alt=""
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 440px"
+                    className="object-cover"
                   />
-                  <path
-                    d="M 430 90 Q 260 280 390 540 Q 450 700 320 860 L 430 860 Z"
-                    fill="url(#petalShade)"
-                  />
-                  <path
-                    d="M 80 860 Q 210 560 350 860 Z"
-                    fill="url(#petalShade)"
-                  />
-                </svg>
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#8d6912]/15" />
+                </div>
 
-                {/* Left, Right & Bottom Envelope Folds (Diagonal X creases) */}
+                {/* Right Sculpted Petal Triangle Flap */}
+                <div
+                  ref={rightFlapRef}
+                  style={{
+                    transformOrigin: "right center",
+                    clipPath: "polygon(100% 0, 49% 50%, 100% 100%)",
+                  }}
+                  className="pointer-events-none absolute inset-0"
+                >
+                  <Image
+                    src="/images/envelope-petal-paper.jpg"
+                    alt=""
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 440px"
+                    className="object-cover scale-x-[-1]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-l from-transparent via-transparent to-[#8d6912]/18" />
+                </div>
+
+                {/* Bottom Sculpted Petal Triangle Flap */}
+                <div
+                  ref={bottomFlapRef}
+                  style={{
+                    transformOrigin: "bottom center",
+                    clipPath: "polygon(0 100%, 50% 48%, 100% 100%)",
+                  }}
+                  className="pointer-events-none absolute inset-0 drop-shadow-[0_-10px_22px_rgba(92,66,14,0.22)]"
+                >
+                  <Image
+                    src="/images/envelope-petal-paper.jpg"
+                    alt=""
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 440px"
+                    className="object-cover rotate-180"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-transparent via-white/10 to-[#fffdf7]/35" />
+                </div>
+
+                {/* Envelope Fold Crease Hairlines (Crisp 3D bevels) */}
                 <svg
                   viewBox="0 0 430 860"
                   preserveAspectRatio="none"
                   className="pointer-events-none absolute inset-0 h-full w-full"
                   aria-hidden="true"
                 >
-                  {/* Left Triangle Fold */}
-                  <polygon
-                    points="0,20 215,430 0,840"
-                    fill="rgba(255,251,242,0.52)"
-                    stroke="#c89d28"
-                    strokeOpacity="0.35"
-                    strokeWidth="1.2"
+                  <line
+                    x1="0"
+                    y1="860"
+                    x2="215"
+                    y2="412"
+                    stroke="rgba(166,125,38,0.38)"
+                    strokeWidth="1.5"
                   />
-                  {/* Right Triangle Fold */}
-                  <polygon
-                    points="430,20 215,430 430,840"
-                    fill="rgba(244,232,208,0.58)"
-                    stroke="#c89d28"
-                    strokeOpacity="0.35"
-                    strokeWidth="1.2"
-                  />
-                  {/* Bottom Triangle Fold */}
-                  <polygon
-                    points="0,860 215,418 430,860"
-                    fill="rgba(250,242,226,0.78)"
-                    stroke="#b98e23"
-                    strokeOpacity="0.45"
-                    strokeWidth="1.4"
+                  <line
+                    x1="430"
+                    y1="860"
+                    x2="215"
+                    y2="412"
+                    stroke="rgba(166,125,38,0.38)"
+                    strokeWidth="1.5"
                   />
                 </svg>
 
-                {/* Top Triangular Flap (Smoothly flips open upside on click!) */}
-                <motion.div
-                  initial={{ rotateX: 0 }}
-                  animate={
-                    stage === "flap-opening"
-                      ? { rotateX: 170, y: -18 }
-                      : { rotateX: 0, y: 0 }
-                  }
-                  transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
+                {/* Top Triangular Flap (3D Hinges Upward Smoothly on Click!) */}
+                <div
+                  ref={topFlapRef}
                   style={{
                     transformOrigin: "top center",
                     transformStyle: "preserve-3d",
+                    clipPath: "polygon(0 0, 100% 0, 50% 53%)",
                   }}
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[53%] z-10"
+                  className="pointer-events-none absolute inset-0 z-10 drop-shadow-[0_18px_28px_rgba(82,58,10,0.3)]"
                 >
+                  <Image
+                    src="/images/envelope-petal-paper.jpg"
+                    alt=""
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 100vw, 440px"
+                    className="object-cover"
+                  />
+                  {/* Diagonal Flap Seam Shadow & Highlight */}
                   <svg
-                    viewBox="0 0 430 456"
+                    viewBox="0 0 430 860"
                     preserveAspectRatio="none"
-                    className="h-full w-full drop-shadow-[0_14px_24px_rgba(92,68,14,0.28)]"
+                    className="absolute inset-0 h-full w-full"
                   >
-                    <defs>
-                      <linearGradient id="topFlapGrad" x1="0" y1="0" x2="0.6" y2="1">
-                        <stop offset="0%" stopColor="#fffdf8" />
-                        <stop offset="65%" stopColor="#f2e4c7" />
-                        <stop offset="100%" stopColor="#dfc696" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M 0 0 L 430 0 L 240 416 Q 215 452 190 416 Z"
-                      fill="url(#topFlapGrad)"
-                      stroke="#c89d28"
-                      strokeOpacity="0.55"
+                    <polyline
+                      points="0,0 215,454 430,0"
+                      fill="none"
+                      stroke="rgba(255,252,244,0.85)"
+                      strokeWidth="2.4"
+                    />
+                    <polyline
+                      points="0,2 215,456 430,2"
+                      fill="none"
+                      stroke="rgba(141,105,18,0.35)"
                       strokeWidth="1.4"
                     />
                   </svg>
-                </motion.div>
+                </div>
 
-                {/* Center Clickable Oval Wax Seal ("A & S") */}
-                <motion.div
-                  animate={
-                    stage === "flap-opening"
-                      ? { scale: 0.85, opacity: 0, y: -30 }
-                      : { scale: 1, opacity: 1, y: 0 }
-                  }
-                  transition={{ duration: 0.45 }}
+                {/* Clickable Oval Wax Seal ("A & S") */}
+                <div
+                  ref={sealRef}
                   className="absolute inset-0 z-20 flex flex-col items-center justify-center"
                 >
                   <OvalWaxSeal
@@ -505,12 +787,12 @@ export function InvitationGate({
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4, duration: 0.6 }}
-                    className="mt-5 rounded-full bg-[var(--emerald-deep)]/80 backdrop-blur-sm border border-[var(--gold-bright)]/40 px-4 py-1.5 text-[10px] uppercase tracking-[0.3em] text-[var(--gold-bright)] shadow-md"
+                    className="mt-5 rounded-full bg-[var(--emerald-deep)]/82 backdrop-blur-sm border border-[var(--gold-bright)]/45 px-4 py-1.5 text-[10px] uppercase tracking-[0.28em] text-[var(--gold-bright)] shadow-lg"
                   >
                     Tap Seal to Open
                   </motion.p>
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             )}
           </div>
         </motion.div>
