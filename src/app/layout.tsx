@@ -51,14 +51,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${serif.variable} ${sans.variable} ${script.variable} ${calligraphic.variable} ${arabic.variable} h-full scroll-smooth antialiased`}
     >
-      <head>
-        <link
-          rel="preload"
-          as="video"
-          href="/videos/couple-story.mp4"
-          type="video/mp4"
-        />
-      </head>
       <body className="min-h-full bg-[var(--ivory)] text-[var(--ink)] font-sans selection:bg-[var(--gold)]/25 selection:text-[var(--emerald-deep)]">
         {children}
       </body>

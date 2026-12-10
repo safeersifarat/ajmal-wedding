@@ -64,9 +64,11 @@ async function preloadImage(src: string) {
 export function InvitationGate({
   isOpen,
   onOpen,
+  showEnterButton = true,
 }: {
   isOpen: boolean;
   onOpen: () => void;
+  showEnterButton?: boolean;
 }) {
   const [assetsReady, setAssetsReady] = useState(false);
   const [stage, setStage] = useState<GateStage>("sealed");
@@ -401,7 +403,12 @@ export function InvitationGate({
             touchStartY.current = e.touches[0]?.clientY ?? null;
           }}
           onTouchEnd={(e) => {
-            if (stage !== "revealed" || touchStartY.current === null) return;
+            if (
+              !showEnterButton ||
+              stage !== "revealed" ||
+              touchStartY.current === null
+            )
+              return;
             const endY = e.changedTouches[0]?.clientY ?? touchStartY.current;
             if (touchStartY.current - endY > 45) {
               handleEnterSite();
@@ -508,7 +515,7 @@ export function InvitationGate({
                 </span>
               </a>
 
-              {stage === "revealed" && (
+              {stage === "revealed" && showEnterButton && (
                 <motion.button
                   type="button"
                   onClick={handleEnterSite}
