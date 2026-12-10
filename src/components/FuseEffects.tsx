@@ -5,7 +5,6 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
-  useState,
 } from "react";
 import { motion } from "framer-motion";
 
@@ -201,17 +200,9 @@ export function SealFuseWick({
   isBurning: boolean;
   onClick: () => void;
 }) {
-  const [totalLen, setTotalLen] = useState(145);
-
-  useEffect(() => {
-    if (wickPathRef.current) {
-      setTotalLen(wickPathRef.current.getTotalLength());
-    }
-  }, [wickPathRef]);
-
   if (exploded) return null;
 
-  const offset = totalLen * Math.min(1, Math.max(0, fuseProgress));
+  const p = Math.min(1, Math.max(0, fuseProgress));
 
   return (
     <svg
@@ -228,40 +219,46 @@ export function SealFuseWick({
         </linearGradient>
       </defs>
 
-      {/* Faint charred ash trail behind the burning ember */}
-      {isBurning && (
+      {/* Faint charred ash trail ONLY behind the burning spark (0 -> p) */}
+      {isBurning && p > 0.01 && (
         <path
           d={WICK_PATH}
+          pathLength={1}
           fill="none"
-          stroke="rgba(60,40,12,0.22)"
+          stroke="rgba(60,40,12,0.28)"
           strokeWidth="4"
           strokeLinecap="round"
-          strokeDasharray="2 5"
+          strokeDasharray={`${p} 2`}
+          strokeDashoffset={0}
         />
       )}
 
-      {/* Active Unburned Braided Fuse (erases smoothly from outer tip inward) */}
+      {/* Active Unburned Braided Fuse: burns strictly from outer tip (p=0) inward to seal (p=1) */}
       <path
         ref={wickPathRef}
         d={WICK_PATH}
+        pathLength={1}
         fill="none"
         stroke="url(#wickCord)"
         strokeWidth="5.8"
         strokeLinecap="round"
-        strokeDasharray={totalLen}
-        strokeDashoffset={offset}
+        strokeDasharray="1 2"
+        strokeDashoffset={-p}
+        opacity={p >= 0.99 ? 0 : 1}
         className="drop-shadow-[0_3px_5px_rgba(44,29,4,0.35)]"
       />
 
       {/* Braided Twist Highlight */}
       <path
         d={WICK_PATH}
+        pathLength={1}
         fill="none"
         stroke="rgba(255,250,235,0.68)"
         strokeWidth="2.2"
         strokeLinecap="round"
-        strokeDasharray={totalLen}
-        strokeDashoffset={offset}
+        strokeDasharray="1 2"
+        strokeDashoffset={-p}
+        opacity={p >= 0.99 ? 0 : 1}
       />
 
       {/* Idle Glowing Ready Spark at Outer Wick Tip before tapping */}
