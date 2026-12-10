@@ -456,28 +456,35 @@ export function InvitationGate({
                 their families
               </p>
 
-              <div className="my-5">
-                <h1 className="font-script text-4xl sm:text-5xl text-[var(--emerald-deep)] leading-tight">
+              <p className="mt-3 text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-[var(--gold-deep)] font-semibold">
+                {WEDDING_DATA.hero.eventLabel}
+              </p>
+
+              <div className="mt-2 mb-4">
+                <h1 className="font-serif italic text-4xl sm:text-[2.65rem] font-semibold text-[var(--emerald-deep)] leading-tight tracking-wide">
                   {WEDDING_DATA.couple.groomFull}
                 </h1>
-                <p className="my-1.5 font-serif text-base text-[var(--gold-deep)]">
+                <p className="my-1 font-serif text-base text-[var(--gold-deep)]">
                   &amp;
                 </p>
-                <h1 className="font-script text-4xl sm:text-5xl text-[var(--emerald-deep)] leading-tight">
+                <h1 className="font-serif italic text-4xl sm:text-[2.65rem] font-semibold text-[var(--emerald-deep)] leading-tight tracking-wide">
                   {WEDDING_DATA.couple.brideFull}
                 </h1>
               </div>
 
-              <p className="font-serif text-sm sm:text-base tracking-[0.22em] text-[var(--ink-muted)]">
-                27 · 03 · 2027
+              <p className="font-serif text-sm sm:text-base tracking-[0.18em] text-[var(--ink-muted)]">
+                {WEDDING_DATA.hero.dateDisplay}
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium tracking-[0.16em] text-[var(--gold-deep)]">
+                {WEDDING_DATA.hero.timeDisplay}
               </p>
 
-              <div className="mt-4">
+              <div className="mt-3">
                 <p className="font-serif text-lg sm:text-xl font-medium text-[var(--emerald-deep)]">
-                  Al-Qasr Royal Pavilion
+                  {WEDDING_DATA.venueDetails.complexName}
                 </p>
                 <p className="mt-0.5 text-[10px] uppercase tracking-[0.28em] text-[var(--ink-muted)]">
-                  Dubai · United Arab Emirates
+                  {WEDDING_DATA.venueDetails.address}
                 </p>
               </div>
 

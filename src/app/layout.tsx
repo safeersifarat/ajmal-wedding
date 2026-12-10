@@ -33,9 +33,9 @@ const arabic = Amiri({
 });
 
 export const metadata: Metadata = {
-  title: "Ajmal Fayad & Sulthana Younas — Wedding Invitation",
+  title: "Reception of Ajmal Fayad & Sulthana Younas",
   description:
-    "Bismillah ir-Rahman ir-Rahim. You are warmly invited to celebrate the Nikah & Walima of Ajmal Fayad and Sulthana Younas.",
+    "Bismillah ir-Rahman ir-Rahim. You are warmly invited to the Wedding Reception of Ajmal Fayad and Sulthana Younas on Monday, 28 December 2026 (5:00 PM – 7:30 PM) at Thanima Auditorium, Puthucode.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -182,18 +182,42 @@ export function CelebrationSheets({
             )}
 
             {/* ============================================================
-                2. FULL CELEBRATIONS / EVENTS SHEET
+                2. RECEPTION DETAILS & LOCATION QR SHEET
                ============================================================ */}
             {activeSheet === "events" && (
               <div>
                 <p className="text-[11px] uppercase tracking-[0.28em] text-[var(--gold-deep)] font-semibold">
-                  Wedding Itinerary
+                  {WEDDING_DATA.hero.eventLabel}{" "}
+                  {WEDDING_DATA.couple.groomFirst} &amp;{" "}
+                  {WEDDING_DATA.couple.brideFirst}
                 </p>
                 <h2 className="mt-1.5 font-serif text-3xl font-semibold text-[var(--emerald-deep)]">
-                  Three Nights of Barakah
+                  Reception &amp; Location
                 </h2>
 
-                <div className="mt-5 space-y-4">
+                {/* Location QR Code Showcase */}
+                <div className="mt-4 rounded-2xl border border-[var(--gold)]/45 bg-white p-5 text-center shadow-sm">
+                  <div className="relative mx-auto h-44 w-44 overflow-hidden rounded-2xl border border-[var(--gold)]/30 bg-white p-2 shadow-inner">
+                    <Image
+                      src={WEDDING_DATA.venueDetails.qrImage}
+                      alt="Scan QR code for Thanima Auditorium, Puthucode"
+                      fill
+                      sizes="176px"
+                      className="object-contain p-2"
+                    />
+                  </div>
+                  <p className="mt-3 font-serif text-xl font-semibold text-[var(--emerald-deep)]">
+                    {WEDDING_DATA.venueDetails.complexName}
+                  </p>
+                  <p className="text-xs uppercase tracking-[0.24em] text-[var(--gold-deep)] font-semibold">
+                    {WEDDING_DATA.venueDetails.address}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    Scan the QR code for directions to the auditorium
+                  </p>
+                </div>
+
+                <div className="mt-4 space-y-4">
                   {WEDDING_DATA.events.map((ev) => (
                     <div
                       key={ev.id}
@@ -246,7 +270,7 @@ export function CelebrationSheets({
                           className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/55 px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] font-semibold text-[var(--emerald-deep)] hover:bg-[var(--gold)]/15"
                         >
                           <MapPin className="w-3.5 h-3.5" />
-                          <span>Map</span>
+                          <span>Open Maps</span>
                         </a>
                       </div>
                     </div>
