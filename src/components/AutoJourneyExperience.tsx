@@ -452,81 +452,70 @@ export function AutoJourneyExperience({
 
         {/* ================================================================
             CHAPTER CONTENT
-            - Chapters 01–03 blend softly in top arch zone above 3D couple
+            - Chapters 01–03 sit ultra-compact in top ~20% safe zone (zero face overlap!)
             - Chapter 04 fills centered Warm Ivory (#fbf8f1) cloud finale!
            ================================================================ */}
         <div
-          className={`relative z-20 flex-1 px-5 flex flex-col items-center text-center transition-all duration-700 ${
-            isIvoryStage ? "justify-center pb-14" : "justify-start pt-1"
+          className={`relative z-20 flex-1 px-4 flex flex-col items-center text-center transition-all duration-700 ${
+            isIvoryStage ? "justify-center pb-14" : "justify-start pt-0"
           }`}
         >
           <AnimatePresence mode="wait">
-            {/* CHAPTER 01: BISMILLAH & COUPLE HERO (Top Arch Zone) */}
+            {/* CHAPTER 01: BISMILLAH & COUPLE HERO (Compact Upper Safe Zone) */}
             {activeChapter === 0 && (
               <motion.article
                 key="ch-0"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-[340px] rounded-3xl border border-[var(--gold)]/45 bg-[var(--ivory)]/78 backdrop-blur-md px-4 py-3.5 shadow-[0_12px_36px_rgba(61,44,12,0.14)]"
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full max-w-[330px] rounded-2xl border border-[var(--gold)]/40 bg-[var(--ivory)]/75 backdrop-blur-md px-3.5 py-2.5 shadow-[0_8px_24px_rgba(61,44,12,0.1)]"
               >
-                <p className="font-arabic text-xl text-[var(--gold-deep)]">
+                <p className="font-arabic text-base text-[var(--gold-deep)] leading-none">
                   {WEDDING_DATA.bismillahArabic}
                 </p>
-                <p className="mt-0.5 text-[9px] uppercase tracking-[0.24em] text-[var(--ink-muted)]">
-                  With the blessings of Allah (SWT) &amp; our families
-                </p>
-
-                <h1 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[var(--emerald-deep)] leading-tight">
+                <h1 className="mt-1 font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[var(--emerald-deep)] leading-tight">
                   <span className="text-gold-shimmer">
                     {WEDDING_DATA.couple.groomFull}
                   </span>
-                  <span className="mx-1.5 font-script text-2xl text-[var(--gold)]">
+                  <span className="mx-1.5 font-script text-xl text-[var(--gold)]">
                     &amp;
                   </span>
-                  <span className="block text-gold-shimmer">
+                  <span className="text-gold-shimmer">
                     {WEDDING_DATA.couple.brideFull}
                   </span>
                 </h1>
-
-                <div className="mt-2 flex flex-col items-center gap-0.5 text-[11px] text-[var(--ink-muted)]">
-                  <span className="font-semibold text-[var(--emerald-deep)]">
-                    {WEDDING_DATA.hero.dateDisplay} ·{" "}
-                    {WEDDING_DATA.hero.hijriDateDisplay}
+                <p className="mt-1 text-[10px] font-medium text-[var(--ink-muted)] flex items-center justify-center gap-1.5 flex-wrap">
+                  <span className="text-[var(--emerald-deep)] font-semibold">
+                    27 Mar 2027
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px]">
-                    <MapPin className="w-3 h-3 text-[var(--gold-deep)]" />
-                    {WEDDING_DATA.hero.locationDisplay}
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5">
+                    <MapPin className="w-2.5 h-2.5 text-[var(--gold-deep)]" />
+                    Al-Qasr Pavilion, Dubai
                   </span>
-                </div>
+                </p>
               </motion.article>
             )}
 
-            {/* CHAPTER 02: SACRED VERSE & COUNTDOWN (Top Arch Zone) */}
+            {/* CHAPTER 02: SACRED VERSE & COUNTDOWN (Compact Upper Safe Zone) */}
             {activeChapter === 1 && (
               <motion.article
                 key="ch-1"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-[340px] rounded-3xl border border-[var(--gold)]/45 bg-[var(--ivory)]/80 backdrop-blur-md px-4 py-3.5 shadow-[0_12px_36px_rgba(61,44,12,0.16)]"
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full max-w-[330px] rounded-2xl border border-[var(--gold)]/40 bg-[var(--ivory)]/78 backdrop-blur-md px-3.5 py-2.5 shadow-[0_8px_24px_rgba(61,44,12,0.12)]"
               >
-                <p className="text-[9px] uppercase tracking-[0.28em] text-[var(--gold-deep)] font-semibold">
+                <p className="text-[8px] uppercase tracking-[0.26em] text-[var(--gold-deep)] font-semibold">
                   {WEDDING_DATA.quranVerse.reference}
                 </p>
-                <p
-                  dir="rtl"
-                  className="mt-1 font-arabic text-base leading-relaxed text-[var(--emerald-deep)]"
-                >
-                  {WEDDING_DATA.quranVerse.arabic}
-                </p>
-                <p className="mt-1 font-serif italic text-xs text-[var(--ink-muted)] leading-snug">
+                <p className="mt-0.5 font-serif italic text-[11px] text-[var(--ink)] leading-snug line-clamp-2">
                   &ldquo;{WEDDING_DATA.quranVerse.translation}&rdquo;
                 </p>
 
-                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                <div className="mt-2 grid grid-cols-4 gap-1.5">
                   {[
                     { val: pad(countdown?.days), label: "Days" },
                     { val: pad(countdown?.hours), label: "Hrs" },
@@ -535,12 +524,12 @@ export function AutoJourneyExperience({
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-xl border border-[var(--gold)]/35 bg-white/85 py-1.5 px-1"
+                      className="rounded-lg border border-[var(--gold)]/30 bg-white/85 py-1 px-1"
                     >
-                      <p className="font-serif text-lg font-semibold text-[var(--emerald-deep)] tabular-nums">
+                      <p className="font-serif text-sm font-semibold text-[var(--emerald-deep)] tabular-nums leading-tight">
                         {item.val}
                       </p>
-                      <p className="text-[8px] uppercase tracking-[0.18em] text-[var(--gold-deep)]">
+                      <p className="text-[7px] uppercase tracking-[0.16em] text-[var(--gold-deep)]">
                         {item.label}
                       </p>
                     </div>
@@ -549,37 +538,34 @@ export function AutoJourneyExperience({
               </motion.article>
             )}
 
-            {/* CHAPTER 03: TWO FAMILIES, ONE PRAYER (Top Arch Zone) */}
+            {/* CHAPTER 03: TWO FAMILIES, ONE PRAYER (Compact 2-Column Upper Safe Zone) */}
             {activeChapter === 2 && (
               <motion.article
                 key="ch-2"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-[340px] rounded-3xl border border-[var(--gold)]/45 bg-[var(--ivory)]/82 backdrop-blur-md px-4 py-3.5 shadow-[0_12px_36px_rgba(61,44,12,0.16)]"
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full max-w-[330px] rounded-2xl border border-[var(--gold)]/40 bg-[var(--ivory)]/78 backdrop-blur-md px-3.5 py-2.5 shadow-[0_8px_24px_rgba(61,44,12,0.12)]"
               >
-                <p className="text-[9px] uppercase tracking-[0.28em] text-[var(--gold-deep)] font-semibold">
-                  Written in Qadr
-                </p>
-                <h2 className="mt-0.5 font-serif text-2xl font-semibold text-[var(--emerald-deep)]">
+                <h2 className="font-serif text-lg font-semibold text-[var(--emerald-deep)] leading-tight">
                   Two Families, One Prayer
                 </h2>
 
-                <div className="mt-2.5 grid grid-cols-1 gap-2 text-xs">
-                  <div className="rounded-2xl border border-[var(--gold)]/30 bg-white/80 px-3 py-2">
-                    <p className="font-serif text-base text-[var(--emerald-deep)] font-semibold">
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[10px]">
+                  <div className="rounded-xl border border-[var(--gold)]/28 bg-white/80 px-2 py-1.5">
+                    <p className="font-serif text-xs text-[var(--emerald-deep)] font-semibold truncate">
                       {WEDDING_DATA.couple.groomFull}
                     </p>
-                    <p className="text-[11px] text-[var(--ink-muted)]">
+                    <p className="text-[9px] text-[var(--ink-muted)] leading-tight mt-0.5">
                       {WEDDING_DATA.couple.groomParents}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[var(--gold)]/30 bg-white/80 px-3 py-2">
-                    <p className="font-serif text-base text-[var(--emerald-deep)] font-semibold">
+                  <div className="rounded-xl border border-[var(--gold)]/28 bg-white/80 px-2 py-1.5">
+                    <p className="font-serif text-xs text-[var(--emerald-deep)] font-semibold truncate">
                       {WEDDING_DATA.couple.brideFull}
                     </p>
-                    <p className="text-[11px] text-[var(--ink-muted)]">
+                    <p className="text-[9px] text-[var(--ink-muted)] leading-tight mt-0.5">
                       {WEDDING_DATA.couple.brideParents}
                     </p>
                   </div>

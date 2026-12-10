@@ -61,24 +61,38 @@ export function RomanticBackdropStage({
       className="pointer-events-none absolute inset-0 overflow-hidden bg-[var(--ivory)]"
       aria-hidden="true"
     >
-      {/* Muted 3D Animated Wedding Video */}
-      <video
-        ref={videoRef}
-        src="/videos/couple-story.mp4"
-        muted
-        playsInline
-        preload="auto"
-        onEnded={onVideoEnded}
-        className="h-full w-full object-cover object-center"
-      />
+      {/* Warm Ivory Top Backdrop that feathers smoothly into the shifted 3D video */}
+      <div className="absolute inset-0 bg-[var(--ivory)] mashrabiya-pattern-light" />
 
-      {/* Subtle Warm Top Scrim so cards blend cleanly over the cream palace archways */}
+      {/* Muted 3D Animated Wedding Video shifted down (+14%) with feathered top edge so faces stay clear */}
+      <div
+        className="absolute inset-x-0 bottom-0 top-0"
+        style={{
+          transform: "translateY(14%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.55) 7%, black 16%, black 100%)",
+          maskImage:
+            "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.55) 7%, black 16%, black 100%)",
+        }}
+      >
+        <video
+          ref={videoRef}
+          src="/videos/couple-story.mp4"
+          muted
+          playsInline
+          preload="auto"
+          onEnded={onVideoEnded}
+          className="h-full w-full object-cover object-top"
+        />
+      </div>
+
+      {/* Subtle Bottom Scrim for footer legibility */}
       <div
         ref={topScrimRef}
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(251,248,241,0.52) 0%, rgba(251,248,241,0.18) 28%, rgba(251,248,241,0) 48%, rgba(16,24,20,0.22) 88%, rgba(16,24,20,0.45) 100%)",
+            "linear-gradient(180deg, rgba(251,248,241,0.18) 0%, rgba(251,248,241,0) 24%, rgba(16,24,20,0) 78%, rgba(16,24,20,0.48) 100%)",
         }}
       />
 
