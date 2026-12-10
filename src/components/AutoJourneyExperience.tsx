@@ -15,7 +15,6 @@ import {
   CalendarDays,
   Check,
   HeartHandshake,
-  Images,
   MapPin,
   Pause,
   Play,
@@ -692,14 +691,13 @@ export function AutoJourneyExperience({
                   </div>
                 </button>
 
-                {/* Latest Dua Preview + Quick Links */}
-                {duas[0] && (
-                  <div className="mt-3 rounded-2xl border border-[var(--gold)]/25 bg-[var(--ivory-soft)]/70 px-4 py-2.5 text-left">
-                    <p className="font-serif italic text-xs sm:text-sm text-[var(--emerald-deep)] line-clamp-2">
-                      &ldquo;{duas[0].message}&rdquo;
-                    </p>
-                  </div>
-                )}
+                {/* Warm Guest Welcome Note */}
+                <div className="mt-3 rounded-2xl border border-[var(--gold)]/25 bg-[var(--ivory-soft)]/70 px-4 py-2.5 text-center">
+                  <p className="font-serif italic text-xs sm:text-sm text-[var(--emerald-deep)]">
+                    With joyful hearts, we warmly welcome you to grace this
+                    blessed evening with your presence.
+                  </p>
+                </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-[11px]">
                   <button
@@ -709,15 +707,6 @@ export function AutoJourneyExperience({
                   >
                     <HeartHandshake className="w-3.5 h-3.5" />
                     <span>Wall of Duas ({duas.length})</span>
-                  </button>
-                  <span className="text-[var(--gold)]">·</span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSheet("gallery")}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--emerald-deep)] underline underline-offset-4 cursor-pointer"
-                  >
-                    <Images className="w-3.5 h-3.5" />
-                    <span>Venue &amp; Decor</span>
                   </button>
                   <span className="text-[var(--gold)]">·</span>
                   <button

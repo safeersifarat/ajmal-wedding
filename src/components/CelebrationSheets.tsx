@@ -11,7 +11,7 @@ import {
   HeartHandshake,
   MapPin,
   Send,
-  Shirt,
+  Sparkles,
   X,
 } from "lucide-react";
 import { WEDDING_DATA, type DuaWish, type WeddingEvent } from "@/data/wedding";
@@ -249,8 +249,11 @@ export function CelebrationSheets({
                           </span>
                         </p>
                         <p className="flex items-center gap-2">
-                          <Shirt className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
-                          <span>{ev.dressCode}</span>
+                          <Sparkles className="w-3.5 h-3.5 text-[var(--gold)] shrink-0" />
+                          <span>
+                            We warmly welcome you to join us and celebrate this
+                            blessed evening together.
+                          </span>
                         </p>
                       </div>
 
