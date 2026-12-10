@@ -14,15 +14,22 @@ import { Footer } from "@/components/Footer";
 
 export default function Home() {
   const [gateOpened, setGateOpened] = useState(false);
+  const [gateKey, setGateKey] = useState(0);
+
+  const handleReplayGate = () => {
+    setGateKey((prev) => prev + 1);
+    setGateOpened(false);
+  };
 
   return (
     <SmoothScrollProvider>
       <InvitationGate
+        key={gateKey}
         isOpen={gateOpened}
         onOpen={() => setGateOpened(true)}
       />
 
-      <Navbar onReplayGate={() => setGateOpened(false)} />
+      <Navbar onReplayGate={handleReplayGate} />
 
       <main className="relative overflow-x-clip">
         <HeroSection gateOpened={gateOpened} />

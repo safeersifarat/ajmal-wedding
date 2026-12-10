@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { WEDDING_DATA } from "@/data/wedding";
 
@@ -60,21 +60,19 @@ export function Navbar({ onReplayGate }: { onReplayGate?: () => void }) {
 
         <div className="flex items-center gap-2">
           {onReplayGate && (
-            <AnimatePresence>
-              <button
-                type="button"
-                onClick={onReplayGate}
-                title="Replay Royal Gate"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-[var(--gold)]/35 px-3 py-1.5 text-[11px] uppercase tracking-widest text-[var(--gold-deep)] hover:bg-[var(--gold)]/10 transition-colors cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3" />
-                <span>Seal</span>
-              </button>
-            </AnimatePresence>
+            <button
+              type="button"
+              onClick={onReplayGate}
+              title="Replay Royal Envelope"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--gold)]/35 px-3 py-1.5 text-[11px] uppercase tracking-widest text-[var(--gold-deep)] hover:bg-[var(--gold)]/10 transition-colors cursor-pointer touch-manipulation"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>Seal</span>
+            </button>
           )}
           <a
             href="#rsvp"
-            className="rounded-full bg-gradient-to-r from-[var(--gold-deep)] via-[var(--gold)] to-[var(--gold-deep)] px-4 sm:px-5 py-1.5 text-xs uppercase tracking-[0.18em] font-semibold text-white shadow-[0_6px_18px_rgba(200,157,40,0.35)] hover:brightness-110 transition-all"
+            className="rounded-full bg-gradient-to-r from-[var(--gold-deep)] via-[var(--gold)] to-[var(--gold-deep)] px-4 sm:px-5 py-1.5 text-xs uppercase tracking-[0.18em] font-semibold text-white shadow-[0_6px_18px_rgba(200,157,40,0.35)] hover:brightness-110 transition-all touch-manipulation"
           >
             RSVP
           </a>

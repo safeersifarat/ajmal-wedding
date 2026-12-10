@@ -21,7 +21,7 @@ export function HeroSection({ gateOpened }: { gateOpened: boolean }) {
     <section
       id="top"
       ref={sectionRef}
-      className="relative min-h-screen overflow-hidden bg-[var(--ivory)] mashrabiya-pattern-light pt-28 pb-20 sm:pt-32 sm:pb-24"
+      className="relative min-h-[100dvh] overflow-hidden bg-[var(--ivory)] mashrabiya-pattern-light pt-24 pb-16 sm:pt-32 sm:pb-24"
     >
       {/* Subtle Ambient Gold Radial Glow */}
       <div
@@ -154,17 +154,17 @@ export function HeroSection({ gateOpened }: { gateOpened: boolean }) {
               initial={{ opacity: 0, y: 18 }}
               animate={gateOpened ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.8, delay: 0.8 }}
-              className="mt-9 flex flex-wrap items-center justify-center lg:justify-start gap-4"
+              className="mt-8 sm:mt-9 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4"
             >
               <a
                 href="#rsvp"
-                className="rounded-full bg-gradient-to-r from-[var(--emerald-deep)] via-[var(--emerald)] to-[var(--emerald-deep)] border border-[var(--gold)]/60 px-8 py-3.5 text-xs uppercase tracking-[0.24em] font-semibold text-[var(--gold-bright)] shadow-[0_14px_32px_rgba(7,29,24,0.2)] hover:brightness-110 transition-all"
+                className="text-center rounded-full bg-gradient-to-r from-[var(--emerald-deep)] via-[var(--emerald)] to-[var(--emerald-deep)] border border-[var(--gold)]/60 px-8 py-3.5 text-xs uppercase tracking-[0.24em] font-semibold text-[var(--gold-bright)] shadow-[0_14px_32px_rgba(7,29,24,0.2)] hover:brightness-110 transition-all touch-manipulation"
               >
                 Confirm Attendance
               </a>
               <a
                 href="#events"
-                className="rounded-full border border-[var(--gold)]/55 bg-white/65 px-7 py-3.5 text-xs uppercase tracking-[0.24em] font-semibold text-[var(--emerald-deep)] hover:bg-[var(--gold)]/10 transition-all"
+                className="text-center rounded-full border border-[var(--gold)]/55 bg-white/65 px-7 py-3.5 text-xs uppercase tracking-[0.24em] font-semibold text-[var(--emerald-deep)] hover:bg-[var(--gold)]/10 transition-all touch-manipulation"
               >
                 View Celebrations
               </a>
