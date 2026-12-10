@@ -8,6 +8,7 @@ import { ChevronDown } from "lucide-react";
 import { WEDDING_DATA } from "@/data/wedding";
 import { EmbossedFloralCardBase, OvalWaxSeal } from "./EmbossedCardFrame";
 import { GoldDustCanvas } from "./GoldDustCanvas";
+import { OrganzaRibbon } from "./OrganzaRibbon";
 
 type GateStage =
   | "sealed"
@@ -77,6 +78,7 @@ export function InvitationGate({
   onOpen: () => void;
 }) {
   const [stage, setStage] = useState<GateStage>("sealed");
+  const [ribbonProgress, setRibbonProgress] = useState(0);
   const [curtainProgress, setCurtainProgress] = useState(0);
 
   const touchStartY = useRef<number | null>(null);
@@ -89,15 +91,6 @@ export function InvitationGate({
   const leftFlapRef = useRef<HTMLDivElement | null>(null);
   const rightFlapRef = useRef<HTMLDivElement | null>(null);
   const bottomFlapRef = useRef<HTMLDivElement | null>(null);
-
-  const ribbonLayerRef = useRef<HTMLDivElement | null>(null);
-  const bandLeftRef = useRef<HTMLDivElement | null>(null);
-  const bandRightRef = useRef<HTMLDivElement | null>(null);
-  const bowLoopLeftRef = useRef<SVGGElement | null>(null);
-  const bowLoopRightRef = useRef<SVGGElement | null>(null);
-  const bowTailLeftRef = useRef<SVGGElement | null>(null);
-  const bowTailRightRef = useRef<SVGGElement | null>(null);
-  const bowKnotRef = useRef<SVGGElement | null>(null);
 
   const cardTextRef = useRef<HTMLDivElement | null>(null);
 
@@ -112,7 +105,7 @@ export function InvitationGate({
     setStage("animating");
 
     tlRef.current?.kill();
-    const proxy = { curtain: 0 };
+    const proxy = { ribbon: 0, curtain: 0 };
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -189,102 +182,25 @@ export function InvitationGate({
       )
 
       // -------------------------------------------------------------
-      // PHASE 2 (2.15s -> 4.85s): Pause to admire sheer organza bow,
-      // then smoothly untie loops, tails & pull bands aside
+      // PHASE 2 (2.65s -> 5.10s): Pause to admire sheer organza bow,
+      // then realistically untie: tails pull -> loops tighten into knot ->
+      // knot loosens -> ribbons uncurl & bands glide off!
       // -------------------------------------------------------------
       .to(
-        bowKnotRef.current,
+        proxy,
         {
-          scale: 0.85,
-          opacity: 0.65,
-          duration: 0.65,
-          transformOrigin: "center center",
-          ease: "power2.out",
-        },
-        2.95
-      )
-      .to(
-        bowTailLeftRef.current,
-        {
-          x: -46,
-          y: 28,
-          rotation: -18,
-          opacity: 0,
-          duration: 1.45,
-          transformOrigin: "top right",
+          ribbon: 1,
+          duration: 2.45,
           ease: "power2.inOut",
+          onUpdate: () => {
+            setRibbonProgress(proxy.ribbon);
+          },
         },
-        3.05
-      )
-      .to(
-        bowTailRightRef.current,
-        {
-          x: 46,
-          y: 28,
-          rotation: 18,
-          opacity: 0,
-          duration: 1.45,
-          transformOrigin: "top left",
-          ease: "power2.inOut",
-        },
-        3.05
-      )
-      .to(
-        bowLoopLeftRef.current,
-        {
-          x: -56,
-          scaleX: 0.45,
-          opacity: 0,
-          duration: 1.35,
-          transformOrigin: "right center",
-          ease: "power2.inOut",
-        },
-        3.15
-      )
-      .to(
-        bowLoopRightRef.current,
-        {
-          x: 56,
-          scaleX: 0.45,
-          opacity: 0,
-          duration: 1.35,
-          transformOrigin: "left center",
-          ease: "power2.inOut",
-        },
-        3.15
-      )
-      .to(
-        bandLeftRef.current,
-        {
-          xPercent: -105,
-          opacity: 0,
-          duration: 1.5,
-          ease: "power2.inOut",
-        },
-        3.3
-      )
-      .to(
-        bandRightRef.current,
-        {
-          xPercent: 105,
-          opacity: 0,
-          duration: 1.5,
-          ease: "power2.inOut",
-        },
-        3.3
-      )
-      .to(
-        ribbonLayerRef.current,
-        {
-          opacity: 0,
-          duration: 0.6,
-          ease: "power1.out",
-        },
-        4.35
+        2.65
       )
 
       // -------------------------------------------------------------
-      // PHASE 3 (4.45s -> 7.05s): Twin curtains pinned at outer points
+      // PHASE 3 (4.80s -> 7.40s): Twin curtains pinned at outer points
       // pull smoothly outward from center like parting cloth!
       // -------------------------------------------------------------
       .to(
@@ -297,7 +213,7 @@ export function InvitationGate({
             setCurtainProgress(proxy.curtain);
           },
         },
-        4.45
+        4.8
       )
       .fromTo(
         cardTextRef.current,
@@ -308,7 +224,7 @@ export function InvitationGate({
           duration: 1.8,
           ease: "power2.out",
         },
-        5.05
+        5.4
       );
   };
 
@@ -496,150 +412,7 @@ export function InvitationGate({
             {/* ============================================================
                 STAGE 2: REALISTIC SHEER ORGANZA RIBBON & BOW
                ============================================================ */}
-            {stage !== "revealed" && (
-              <div
-                ref={ribbonLayerRef}
-                className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden"
-                aria-hidden="true"
-              >
-                {/* Left Sheer Organza Band */}
-                <div
-                  ref={bandLeftRef}
-                  className="absolute left-0 right-1/2 top-1/2 -translate-y-1/2 h-14 sm:h-16"
-                  style={{
-                    background:
-                      "linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(250,238,208,0.58) 28%, rgba(214,179,102,0.42) 52%, rgba(250,238,208,0.62) 82%, rgba(255,255,255,0.82) 100%)",
-                    borderTop: "1.5px solid rgba(255,255,255,0.85)",
-                    borderBottom: "1.5px solid rgba(214,179,102,0.45)",
-                    boxShadow: "0 10px 26px rgba(107,79,22,0.18)",
-                  }}
-                />
-
-                {/* Right Sheer Organza Band */}
-                <div
-                  ref={bandRightRef}
-                  className="absolute left-1/2 right-0 top-1/2 -translate-y-1/2 h-14 sm:h-16"
-                  style={{
-                    background:
-                      "linear-gradient(180deg, rgba(255,255,255,0.75) 0%, rgba(250,238,208,0.58) 28%, rgba(214,179,102,0.42) 52%, rgba(250,238,208,0.62) 82%, rgba(255,255,255,0.82) 100%)",
-                    borderTop: "1.5px solid rgba(255,255,255,0.85)",
-                    borderBottom: "1.5px solid rgba(214,179,102,0.45)",
-                    boxShadow: "0 10px 26px rgba(107,79,22,0.18)",
-                  }}
-                />
-
-                {/* Multi-layered Sheer Organza Bow SVG */}
-                <svg
-                  viewBox="0 0 360 300"
-                  className="relative w-80 sm:w-[22rem] drop-shadow-[0_14px_26px_rgba(92,66,14,0.28)]"
-                >
-                  <defs>
-                    <linearGradient id="organzaSilk" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-                      <stop offset="32%" stopColor="#f9edd0" stopOpacity="0.72" />
-                      <stop offset="68%" stopColor="#dfbf74" stopOpacity="0.58" />
-                      <stop offset="100%" stopColor="#fffaf0" stopOpacity="0.9" />
-                    </linearGradient>
-                    <linearGradient id="organzaShadow" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8d6912" stopOpacity="0.28" />
-                      <stop offset="100%" stopColor="#fffcf2" stopOpacity="0.1" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Left Draped Ribbon Tail */}
-                  <g ref={bowTailLeftRef}>
-                    <path
-                      d="M 168 124 C 138 168, 94 236, 54 276 L 96 286 C 132 234, 158 176, 174 134 Z"
-                      fill="url(#organzaSilk)"
-                      stroke="rgba(255,255,255,0.9)"
-                      strokeWidth="1.4"
-                    />
-                    <path
-                      d="M 166 130 C 138 176, 100 238, 72 278"
-                      fill="none"
-                      stroke="rgba(166,125,38,0.28)"
-                      strokeWidth="2"
-                    />
-                  </g>
-
-                  {/* Right Draped Ribbon Tail */}
-                  <g ref={bowTailRightRef}>
-                    <path
-                      d="M 192 124 C 222 168, 266 236, 306 276 L 264 286 C 228 234, 202 176, 186 134 Z"
-                      fill="url(#organzaSilk)"
-                      stroke="rgba(255,255,255,0.9)"
-                      strokeWidth="1.4"
-                    />
-                    <path
-                      d="M 194 130 C 222 176, 260 238, 288 278"
-                      fill="none"
-                      stroke="rgba(166,125,38,0.28)"
-                      strokeWidth="2"
-                    />
-                  </g>
-
-                  {/* Left Puffed Organza Bow Loop (Back & Front Folds) */}
-                  <g ref={bowLoopLeftRef}>
-                    <path
-                      d="M 170 110 C 118 34, 24 44, 28 112 C 32 174, 122 162, 170 124 Z"
-                      fill="url(#organzaSilk)"
-                      stroke="rgba(255,255,255,0.92)"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M 164 114 C 122 66, 56 78, 56 112 C 56 144, 124 142, 166 120 Z"
-                      fill="url(#organzaShadow)"
-                    />
-                    <path
-                      d="M 160 116 Q 108 106 60 112"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.72)"
-                      strokeWidth="1.6"
-                    />
-                  </g>
-
-                  {/* Right Puffed Organza Bow Loop */}
-                  <g ref={bowLoopRightRef}>
-                    <path
-                      d="M 190 110 C 242 34, 336 44, 332 112 C 328 174, 238 162, 190 124 Z"
-                      fill="url(#organzaSilk)"
-                      stroke="rgba(255,255,255,0.92)"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M 196 114 C 238 66, 304 78, 304 112 C 304 144, 236 142, 194 120 Z"
-                      fill="url(#organzaShadow)"
-                    />
-                    <path
-                      d="M 200 116 Q 252 106 300 112"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.72)"
-                      strokeWidth="1.6"
-                    />
-                  </g>
-
-                  {/* Center Gathered Satin Knot */}
-                  <g ref={bowKnotRef}>
-                    <rect
-                      x="162"
-                      y="98"
-                      width="36"
-                      height="38"
-                      rx="14"
-                      fill="url(#organzaSilk)"
-                      stroke="rgba(255,255,255,0.95)"
-                      strokeWidth="1.6"
-                    />
-                    <path
-                      d="M 168 108 Q 180 114 192 108 M 168 122 Q 180 128 192 122"
-                      fill="none"
-                      stroke="rgba(166,125,38,0.32)"
-                      strokeWidth="1.2"
-                    />
-                  </g>
-                </svg>
-              </div>
-            )}
+            {stage !== "revealed" && <OrganzaRibbon progress={ribbonProgress} />}
 
             {/* ============================================================
                 STAGE 1: SCULPTED PETAL ENVELOPE + 3D UNFOLDING FLAPS + SEAL
