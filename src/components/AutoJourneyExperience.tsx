@@ -126,8 +126,6 @@ export function AutoJourneyExperience({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const progressRef = useRef(0);
   const progressBarRef = useRef<HTMLSpanElement | null>(null);
-  const resumeTimerRef = useRef<number | null>(null);
-  const lastTouchYRef = useRef<number | null>(null);
 
   const activeSheetRef = useRef<SheetType>(null);
   const manuallyPausedRef = useRef(false);
@@ -156,13 +154,6 @@ export function AutoJourneyExperience({
     update();
     const id = window.setInterval(update, 1000);
     return () => window.clearInterval(id);
-  }, []);
-
-  const clearResumeTimer = useCallback(() => {
-    if (resumeTimerRef.current !== null) {
-      window.clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = null;
-    }
   }, []);
 
   const playVideoSafely = useCallback(() => {
@@ -208,56 +199,27 @@ export function AutoJourneyExperience({
     }
   }, [active, playVideoSafely]);
 
-  // Schedule gentle resume 5 seconds after user stops intervening
-  const scheduleAutoResume = useCallback(() => {
-    clearResumeTimer();
-    resumeTimerRef.current = window.setTimeout(() => {
-      if (
-        !manuallyPausedRef.current &&
-        !activeSheetRef.current &&
-        progressRef.current < 0.985
-      ) {
-        isAutoPlayingRef.current = true;
-        setIsAutoPlaying(true);
-        playVideoSafely();
-      }
-    }, 5000);
-  }, [clearResumeTimer, playVideoSafely]);
-
-  const seekProgress = useCallback((nextP: number) => {
-    const clamped = Math.min(1, Math.max(0, nextP));
-    progressRef.current = clamped;
+  const restartFromBeginning = useCallback(() => {
+    setManuallyPaused(false);
+    manuallyPausedRef.current = false;
+    progressRef.current = 0;
     const video = videoRef.current;
     if (video) {
-      const dur =
-        video.duration && Number.isFinite(video.duration)
-          ? video.duration
-          : FALLBACK_DURATION_SEC;
-      video.currentTime = Math.min(dur - 0.04, clamped * dur);
+      video.currentTime = 0;
     }
-    setActiveChapter(chapterFromProgress(clamped));
-  }, []);
-
-  const handleUserIntervention = useCallback(
-    (deltaProgress: number) => {
-      if (activeSheetRef.current) return;
-      isAutoPlayingRef.current = false;
-      setIsAutoPlaying(false);
-      pauseVideoSafely();
-
-      seekProgress(progressRef.current + deltaProgress);
-      scheduleAutoResume();
-    },
-    [pauseVideoSafely, scheduleAutoResume, seekProgress]
-  );
+    setActiveChapter(0);
+    isAutoPlayingRef.current = true;
+    setIsAutoPlaying(true);
+    playVideoSafely();
+  }, [playVideoSafely]);
 
   const toggleManualPlayPause = () => {
-    clearResumeTimer();
     if (manuallyPaused || !isAutoPlaying) {
       setManuallyPaused(false);
       manuallyPausedRef.current = false;
       if (progressRef.current >= 0.985) {
-        seekProgress(0);
+        restartFromBeginning();
+        return;
       }
       isAutoPlayingRef.current = true;
       setIsAutoPlaying(true);
@@ -312,9 +274,8 @@ export function AutoJourneyExperience({
     rafId = window.requestAnimationFrame(tick);
     return () => {
       window.cancelAnimationFrame(rafId);
-      clearResumeTimer();
     };
-  }, [active, clearResumeTimer, pauseVideoSafely]);
+  }, [active]);
 
   const addDua = (message: string) => {
     const newWish: DuaWish = {
@@ -366,28 +327,8 @@ export function AutoJourneyExperience({
       className="fixed inset-0 z-30 flex items-center justify-center bg-[var(--emerald-deep)] mashrabiya-pattern-dark overflow-hidden"
       style={{ height: "100dvh" }}
     >
-      {/* Mobile-First 9:16 Stage */}
-      <div
-        onWheel={(e) => {
-          handleUserIntervention(e.deltaY * 0.00055);
-        }}
-        onTouchStart={(e) => {
-          lastTouchYRef.current = e.touches[0]?.clientY ?? null;
-        }}
-        onTouchMove={(e) => {
-          if (lastTouchYRef.current === null || activeSheetRef.current) return;
-          const y = e.touches[0]?.clientY ?? lastTouchYRef.current;
-          const dy = lastTouchYRef.current - y;
-          lastTouchYRef.current = y;
-          if (Math.abs(dy) > 1) {
-            handleUserIntervention(dy * 0.0014);
-          }
-        }}
-        onTouchEnd={() => {
-          lastTouchYRef.current = null;
-        }}
-        className="relative h-full w-full sm:h-[min(94dvh,860px)] sm:w-[min(92vw,440px)] sm:rounded-[2.25rem] sm:border sm:border-[var(--gold-bright)]/45 overflow-hidden shadow-[0_32px_95px_rgba(0,0,0,0.68)] select-none flex flex-col"
-      >
+      {/* Mobile-First 9:16 Stage (No rewind/scrubbing allowed — only pause or start from beginning) */}
+      <div className="relative h-full w-full sm:h-[min(94dvh,860px)] sm:w-[min(92vw,440px)] sm:rounded-[2.25rem] sm:border sm:border-[var(--gold-bright)]/45 overflow-hidden shadow-[0_32px_95px_rgba(0,0,0,0.68)] select-none flex flex-col">
         {/* Muted 3D Couple Video + White Cloud-to-Ivory Finale Background */}
         <RomanticBackdropStage
           videoRef={videoRef}
@@ -427,6 +368,15 @@ export function AutoJourneyExperience({
                   <span>{isIvoryStage ? "Replay" : "Paused"}</span>
                 </>
               )}
+            </button>
+            <button
+              type="button"
+              onClick={restartFromBeginning}
+              aria-label="Start from beginning"
+              title="Start from beginning"
+              className="inline-flex items-center justify-center rounded-full border border-[var(--gold)]/45 bg-[var(--ivory)]/82 backdrop-blur-md p-1.5 text-[var(--emerald-deep)] shadow-sm hover:bg-white cursor-pointer touch-manipulation"
+            >
+              <RotateCcw className="w-3 h-3 text-[var(--gold-deep)]" />
             </button>
             <button
               type="button"
@@ -497,17 +447,18 @@ export function AutoJourneyExperience({
                   {WEDDING_DATA.hero.eventLabel}
                 </p>
 
-                <h1 className="mt-1 font-script text-[2.2rem] tracking-tight text-[var(--emerald-deep)] leading-tight">
-                  <span className="text-gold-shimmer">
+                <h1 className="mt-1 font-script text-[2.2rem] tracking-tight text-[var(--emerald-deep)] leading-[1.28]">
+                  <span className="inline-block px-3 py-0.5 text-gold-shimmer">
                     <span className="font-[family-name:var(--font-calligraphic)]">
                       A
                     </span>
                     jmal Fayad
                   </span>
-                  <span className="mx-1.5 not-italic font-serif text-xl text-[var(--gold)]">
+                  <span className="mx-1 not-italic font-serif text-xl text-[var(--gold)]">
                     &amp;
                   </span>
-                  <span className="block text-gold-shimmer">
+                  <br />
+                  <span className="inline-block px-3 py-0.5 text-gold-shimmer">
                     {WEDDING_DATA.couple.brideFull}
                   </span>
                 </h1>
@@ -711,14 +662,7 @@ export function AutoJourneyExperience({
                   <span className="text-[var(--gold)]">·</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setManuallyPaused(false);
-                      manuallyPausedRef.current = false;
-                      seekProgress(0);
-                      isAutoPlayingRef.current = true;
-                      setIsAutoPlaying(true);
-                      playVideoSafely();
-                    }}
+                    onClick={restartFromBeginning}
                     className="inline-flex items-center gap-1 font-semibold text-[var(--ink-muted)] hover:text-[var(--emerald-deep)] cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -765,14 +709,7 @@ export function AutoJourneyExperience({
             {isIvoryStage && (
               <button
                 type="button"
-                onClick={() => {
-                  setManuallyPaused(false);
-                  manuallyPausedRef.current = false;
-                  seekProgress(0);
-                  isAutoPlayingRef.current = true;
-                  setIsAutoPlaying(true);
-                  playVideoSafely();
-                }}
+                onClick={restartFromBeginning}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gold)]/55 bg-white px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[var(--emerald-deep)] shadow-sm cursor-pointer touch-manipulation"
               >
                 <span>Replay</span>
@@ -801,7 +738,9 @@ export function AutoJourneyExperience({
           onClose={() => {
             setActiveSheet(null);
             if (!manuallyPausedRef.current && progressRef.current < 0.985) {
-              scheduleAutoResume();
+              isAutoPlayingRef.current = true;
+              setIsAutoPlaying(true);
+              playVideoSafely();
             }
           }}
           duas={duas}
